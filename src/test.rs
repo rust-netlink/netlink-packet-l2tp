@@ -797,15 +797,24 @@ fn test_parse_ifname_reads_a_c_string() {
             payload.escape_ascii()
         );
     }
+    // These payloads satisfy the kernel's NLA_NUL_STRING length policy, but
+    // denote an empty C string that `dev_valid_name()` rejects.
+    for payload in [&b"\0"[..], &b"\0\0"[..], b"\0suffix\0"] {
+        let raw = emit_nla(8, payload);
+        assert!(
+            L2tpAttribute::parse(&NlaBuffer::new(&raw).unwrap()).is_err(),
+            "{}",
+            payload.escape_ascii()
+        );
+    }
+
     // The kernel's NLA_NUL_STRING policy limits the payload to IFNAMSIZ
     // bytes including one trailing NUL, whatever the name before it.
     for payload in [
-        &b"\0\0"[..],
-        b"\0suffix\0",
-        b"xxxxxxxxxxxxxxxx",
-        b"xxxxxxxxxxxxxxx\0\0",
-        b"eth0\0\0\0\0\0\0\0\0\0\0\0\0\0",
-        b"eth0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0",
+        &b"xxxxxxxxxxxxxxxx"[..],
+        &b"xxxxxxxxxxxxxxx\0\0"[..],
+        &b"eth0\0\0\0\0\0\0\0\0\0\0\0\0\0"[..],
+        &b"eth0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"[..],
     ] {
         let raw = emit_nla(8, payload);
         assert!(
