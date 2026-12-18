@@ -32,6 +32,7 @@ fn assert_parse_and_emit(raw: &[u8], expected: &L2tpMessage) {
     assert_eq!(&buffer, &raw);
 }
 
+#[cfg(not(target_endian = "big"))]
 fn zero_stats() -> Vec<L2tpStatsAttribute> {
     vec![
         L2tpStatsAttribute::TxPackets(0),
@@ -52,6 +53,7 @@ fn zero_stats() -> Vec<L2tpStatsAttribute> {
 // 1000 peer_tunnel_id 2000 encap udp local 127.0.0.1 remote 127.0.0.2
 // udp_sport 1701 udp_dport 1702`. The generic netlink header is the first
 // 4 bytes, the netlink header of the message is purged.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_tunnel_dump_reply() {
     let raw: Vec<u8> = vec![
@@ -100,6 +102,7 @@ fn test_parse_tunnel_dump_reply() {
 // tunnel of `ip l2tp add tunnel tunnel_id 1000 peer_tunnel_id 2000 encap udp
 // local 127.0.0.1 remote 127.0.0.2 udp_sport 1701 udp_dport 1702 udp_csum
 // on`.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_tunnel_dump_reply_udp_csum() {
     let raw: Vec<u8> = vec![
@@ -148,6 +151,7 @@ fn test_parse_tunnel_dump_reply_udp_csum() {
 // UDP tunnel of `ip l2tp add tunnel tunnel_id 3000 peer_tunnel_id 4000 encap
 // udp local 2001:db8::1 remote 2001:db8::2 udp_sport 1701 udp_dport 1702
 // udp6_csum_tx off udp6_csum_rx off`.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_tunnel_dump_reply_ipv6_udp_zero_csum() {
     let raw: Vec<u8> = vec![
@@ -202,6 +206,7 @@ fn test_parse_tunnel_dump_reply_ipv6_udp_zero_csum() {
 // nlmon capture of the kernel dump reply to `ip l2tp show tunnel` for the
 // IP-encapsulated tunnel of `ip l2tp add tunnel tunnel_id 5000
 // peer_tunnel_id 6000 encap ip local 2001:db8::1 remote 2001:db8::2`.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_tunnel_dump_reply_ipv6_ip_encap() {
     let raw: Vec<u8> = vec![
@@ -250,6 +255,7 @@ fn test_parse_tunnel_dump_reply_ipv6_ip_encap() {
 // nlmon capture of the kernel dump reply to `ip l2tp show session` for the
 // session of `ip l2tp add session name l2tpeth0 tunnel_id 1000 session_id 5
 // peer_session_id 6`.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_session_dump_reply() {
     let raw: Vec<u8> = vec![
@@ -297,6 +303,7 @@ fn test_parse_session_dump_reply() {
 // nlmon capture of the kernel dump reply to `ip l2tp show session` for the
 // session of `ip l2tp add session name l2tpeth0 tunnel_id 1000 session_id 5
 // peer_session_id 6 cookie 01020304 peer_cookie 0102030405060708 seq both`.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_session_dump_reply_cookies() {
     let raw: Vec<u8> = vec![
@@ -382,6 +389,7 @@ fn test_parse_cookie_validates_length() {
 // nlmon capture of the kernel dump reply to `ip l2tp show session` for the
 // session of `ip l2tp add session name l2tpeth6 tunnel_id 3000 session_id 7
 // peer_session_id 8` on an IPv6 tunnel.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_session_dump_reply_ipv6() {
     let raw: Vec<u8> = vec![
@@ -451,6 +459,7 @@ fn test_parse_ifname_validates_length() {
 // nlmon capture of the request sent by `ip l2tp add tunnel tunnel_id 1000
 // peer_tunnel_id 2000 encap udp local 127.0.0.1 remote 127.0.0.2 udp_sport
 // 1701 udp_dport 1702`.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_tunnel_create_request() {
     let raw: Vec<u8> = vec![
@@ -482,6 +491,7 @@ fn test_parse_tunnel_create_request() {
 
 // nlmon capture of the request sent by `ip l2tp add session name l2tpeth0
 // tunnel_id 1000 session_id 5 peer_session_id 6`.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_session_create_request() {
     let raw: Vec<u8> = vec![
@@ -517,10 +527,7 @@ fn test_parse_session_create_request() {
 // NLA_U8 (net/l2tp/l2tp_netlink.c), so the attribute is built by hand.
 #[test]
 fn test_parse_data_seq_u8() {
-    let raw: Vec<u8> = vec![
-        0x07, 0x01, 0x00, 0x00, // genl header: session_modify, version 1
-        0x05, 0x00, 0x04, 0x00, 0x02, 0x00, 0x00, 0x00, // DATA_SEQ=2
-    ];
+    let raw = session_modify_with_attr(4, &[2]);
 
     assert_parse_and_emit(
         &raw,
@@ -533,15 +540,86 @@ fn test_parse_data_seq_u8() {
 
 #[test]
 fn test_parse_data_seq_rejects_u16_payload() {
-    let raw: Vec<u8> = vec![
-        0x07, 0x01, 0x00, 0x00, // genl header: session_modify, version 1
-        0x06, 0x00, 0x04, 0x00, 0x01, 0x02, 0x00, 0x00, // 2-byte payload
-    ];
+    let raw = session_modify_with_attr(4, &[1, 2]);
 
     let header = GenlHeader::parse(&raw).unwrap();
     assert!(L2tpMessage::parse_with_param(&raw[4..], header).is_err());
 }
 
+// The nlmon capture tests use little-endian native integer payloads. Keep
+// explicit native-endian coverage for every payload width on all targets.
+#[test]
+fn test_native_endian_attribute_payloads() {
+    let values = [
+        (
+            L2tpAttribute::PwType(L2tpPwType::Other(0x1234)),
+            1,
+            0x1234u16.to_ne_bytes().to_vec(),
+        ),
+        (
+            L2tpAttribute::EncapType(L2tpEncapType::Other(0x1234)),
+            2,
+            0x1234u16.to_ne_bytes().to_vec(),
+        ),
+        (
+            L2tpAttribute::Offset(0x1234),
+            3,
+            0x1234u16.to_ne_bytes().to_vec(),
+        ),
+        (L2tpAttribute::DataSeq(2), 4, vec![2]),
+        (L2tpAttribute::ProtoVersion(3), 7, vec![3]),
+        (
+            L2tpAttribute::ConnId(0x0102_0304),
+            9,
+            0x0102_0304u32.to_ne_bytes().to_vec(),
+        ),
+        (
+            L2tpAttribute::Debug(0x0102_0304),
+            17,
+            0x0102_0304u32.to_ne_bytes().to_vec(),
+        ),
+        (
+            L2tpAttribute::RecvTimeout(0x0102_0304_0506_0708),
+            22,
+            0x0102_0304_0506_0708u64.to_ne_bytes().to_vec(),
+        ),
+        (L2tpAttribute::Fd(-2), 23, (-2i32).to_ne_bytes().to_vec()),
+        (
+            L2tpAttribute::IpSaddr(Ipv4Addr::new(127, 0, 0, 1)),
+            24,
+            vec![127, 0, 0, 1],
+        ),
+        (
+            L2tpAttribute::Ip6Saddr(Ipv6Addr::LOCALHOST),
+            31,
+            Ipv6Addr::LOCALHOST.octets().to_vec(),
+        ),
+        (
+            L2tpAttribute::Stats(vec![L2tpStatsAttribute::TxPackets(
+                0x0102_0304_0506_0708,
+            )]),
+            30,
+            emit_nla(1, &0x0102_0304_0506_0708u64.to_ne_bytes()),
+        ),
+    ];
+
+    for (attribute, kind, payload) in values {
+        let mut raw = Vec::new();
+        attribute.emit(&mut raw).unwrap();
+        assert_eq!(raw, emit_nla(kind, &payload), "{attribute:?}");
+
+        let nla = NlaBuffer::new(&raw).unwrap();
+        assert_eq!(nla.value(), payload.as_slice(), "{attribute:?}");
+        assert_eq!(
+            L2tpAttribute::parse(&nla).unwrap(),
+            attribute,
+            "failed to parse {attribute:?}"
+        );
+    }
+}
+
+// nlmon capture of the request sent by `ip l2tp show tunnel`; the netlink
+// message header is purged.
 #[test]
 fn test_parse_tunnel_dump_request() {
     let raw: Vec<u8> = vec![0x04, 0x01, 0x00, 0x00];
@@ -549,6 +627,8 @@ fn test_parse_tunnel_dump_request() {
     assert_parse_and_emit(&raw, &L2tpMessage::new(L2tpCmd::TunnelGet));
 }
 
+// nlmon capture of the request sent by `ip l2tp show session`; the netlink
+// message header is purged.
 #[test]
 fn test_parse_session_dump_request() {
     let raw: Vec<u8> = vec![0x08, 0x01, 0x00, 0x00];
@@ -556,6 +636,9 @@ fn test_parse_session_dump_request() {
     assert_parse_and_emit(&raw, &L2tpMessage::new(L2tpCmd::SessionGet));
 }
 
+// nlmon capture of the request sent by `ip l2tp del session tunnel_id 1000
+// session_id 5`.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_session_delete_request() {
     let raw: Vec<u8> = vec![
@@ -575,6 +658,8 @@ fn test_parse_session_delete_request() {
     );
 }
 
+// nlmon capture of the request sent by `ip l2tp del tunnel tunnel_id 1000`.
+#[cfg(not(target_endian = "big"))]
 #[test]
 fn test_parse_tunnel_delete_request() {
     let raw: Vec<u8> = vec![
@@ -835,18 +920,11 @@ fn test_stats_length_limit_includes_aligned_children() {
 }
 
 #[test]
-fn test_parsers_reject_unchecked_malformed_nla_headers_without_panicking() {
-    for raw in [
-        vec![],
-        vec![0],
-        vec![0; 3],
-        vec![3, 0, 1, 0],
-        vec![8, 0, 1, 0],
-    ] {
-        if let Ok(nla) = NlaBuffer::new(&raw) {
-            assert!(L2tpAttribute::parse(&nla).is_err());
-            assert!(L2tpStatsAttribute::parse(&nla).is_err());
-        }
+fn test_malformed_nla_headers_are_rejected_before_parsing() {
+    let short_header = raw_nla_header(3, 1);
+    let oversized_header = raw_nla_header(8, 1);
+    for raw in [vec![], vec![0], vec![0; 3], short_header, oversized_header] {
+        assert!(NlaBuffer::new(&raw).is_err());
     }
 }
 
@@ -923,6 +1001,22 @@ fn test_valid_raw_known_attributes_and_future_values_still_emit() {
         attribute.emit(&mut raw).unwrap();
         assert_eq!(raw, emit_nla(kind, &payload));
     }
+}
+
+fn raw_nla_header(length: u16, kind: u16) -> Vec<u8> {
+    [length.to_ne_bytes(), kind.to_ne_bytes()].concat()
+}
+
+fn session_modify_with_attr(kind: u16, value: &[u8]) -> Vec<u8> {
+    let mut raw = Vec::new();
+    GenlHeader {
+        cmd: L2tpCmd::SessionModify.into(),
+        version: 1,
+    }
+    .emit(&mut raw)
+    .unwrap();
+    raw.extend(emit_nla(kind, value));
+    raw
 }
 
 fn emit_nla(kind: u16, value: &[u8]) -> Vec<u8> {
