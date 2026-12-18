@@ -26,8 +26,9 @@ additional kernel environments for capture coverage.
   `UdpCsum` is especially subtle: tunnel creation treats presence as a
   flag, while dump replies carry a 0 or 1 value. Any wrapper must preserve
   noncanonical values if parse and emit must remain lossless.
-- [ ] Decide whether `ProtoVersion(u8)` should become a v2/v3 enum. The
-  kernel stores the raw byte without validating it first.
+- [x] Model `ProtoVersion(u8)` as `L2tpProtoVersion::{V2, V3, Other(u8)}`.
+  The kernel stores the raw byte without validating it first, so `Other`
+  preserves future values losslessly.
 - [ ] Consider dedicated tunnel and session ID types to prevent mixing the
   four `u32` identifiers by position, accepting that this is a broad API
   break for callers.

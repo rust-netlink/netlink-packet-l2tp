@@ -14,7 +14,8 @@ use pretty_assertions::assert_eq;
 
 use crate::{
     L2tpAttribute, L2tpCmd, L2tpDebugFlags, L2tpEncapType, L2tpIfName,
-    L2tpL2SpecType, L2tpMessage, L2tpPwType, L2tpSeqMode, L2tpStatsAttribute,
+    L2tpL2SpecType, L2tpMessage, L2tpProtoVersion, L2tpPwType, L2tpSeqMode,
+    L2tpStatsAttribute,
 };
 
 /// Parse `raw` (generic netlink header followed by attributes) and check
@@ -82,7 +83,7 @@ fn test_parse_tunnel_dump_reply() {
         &L2tpMessage {
             cmd: L2tpCmd::TunnelGet,
             attributes: vec![
-                L2tpAttribute::ProtoVersion(3),
+                L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
                 L2tpAttribute::ConnId(1000),
                 L2tpAttribute::PeerConnId(2000),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
@@ -131,7 +132,7 @@ fn test_parse_tunnel_dump_reply_udp_csum() {
         &L2tpMessage {
             cmd: L2tpCmd::TunnelGet,
             attributes: vec![
-                L2tpAttribute::ProtoVersion(3),
+                L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
                 L2tpAttribute::ConnId(1000),
                 L2tpAttribute::PeerConnId(2000),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
@@ -182,7 +183,7 @@ fn test_parse_tunnel_dump_reply_ipv6_udp_zero_csum() {
         &L2tpMessage {
             cmd: L2tpCmd::TunnelGet,
             attributes: vec![
-                L2tpAttribute::ProtoVersion(3),
+                L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
                 L2tpAttribute::ConnId(3000),
                 L2tpAttribute::PeerConnId(4000),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
@@ -235,7 +236,7 @@ fn test_parse_tunnel_dump_reply_ipv6_ip_encap() {
         &L2tpMessage {
             cmd: L2tpCmd::TunnelGet,
             attributes: vec![
-                L2tpAttribute::ProtoVersion(3),
+                L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
                 L2tpAttribute::ConnId(5000),
                 L2tpAttribute::PeerConnId(6000),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
@@ -478,7 +479,7 @@ fn test_parse_tunnel_create_request() {
             attributes: vec![
                 L2tpAttribute::ConnId(1000),
                 L2tpAttribute::PeerConnId(2000),
-                L2tpAttribute::ProtoVersion(3),
+                L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
                 L2tpAttribute::EncapType(L2tpEncapType::Udp),
                 L2tpAttribute::IpSaddr(Ipv4Addr::new(127, 0, 0, 1)),
                 L2tpAttribute::IpDaddr(Ipv4Addr::new(127, 0, 0, 2)),
@@ -612,6 +613,27 @@ fn test_debug_flags_preserve_known_and_unknown_bits() {
 }
 
 #[test]
+fn test_proto_version_mappings_and_unknown_round_trip() {
+    for (raw, expected) in [
+        (2, L2tpProtoVersion::V2),
+        (3, L2tpProtoVersion::V3),
+        (4, L2tpProtoVersion::Other(4)),
+    ] {
+        assert_eq!(L2tpProtoVersion::from(raw), expected);
+        assert_eq!(u8::from(expected), raw);
+
+        let attribute = L2tpAttribute::ProtoVersion(expected);
+        let mut emitted = Vec::new();
+        attribute.emit(&mut emitted).unwrap();
+        assert_eq!(emitted, emit_nla(7, &[raw]));
+        assert_eq!(
+            L2tpAttribute::parse(&NlaBuffer::new(&emitted).unwrap()).unwrap(),
+            attribute
+        );
+    }
+}
+
+#[test]
 fn test_l2spec_type_mappings_and_unknown_round_trip() {
     for (raw, expected) in [
         (0, L2tpL2SpecType::None),
@@ -658,7 +680,11 @@ fn test_native_endian_attribute_payloads() {
             5,
             vec![0xfe],
         ),
-        (L2tpAttribute::ProtoVersion(3), 7, vec![3]),
+        (
+            L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
+            7,
+            vec![3],
+        ),
         (
             L2tpAttribute::ConnId(0x0102_0304),
             9,

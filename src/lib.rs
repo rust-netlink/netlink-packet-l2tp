@@ -16,6 +16,7 @@
 //! ```no_run
 //! use netlink_packet_l2tp::{
 //!     L2tpAttribute, L2tpCmd, L2tpEncapType, L2tpMessage,
+//!     L2tpProtoVersion,
 //! };
 //!
 //! let message = L2tpMessage {
@@ -23,7 +24,7 @@
 //!     attributes: vec![
 //!         L2tpAttribute::ConnId(1000),
 //!         L2tpAttribute::PeerConnId(2000),
-//!         L2tpAttribute::ProtoVersion(3),
+//!         L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
 //!         L2tpAttribute::EncapType(L2tpEncapType::Udp),
 //!     ],
 //! };
@@ -36,8 +37,8 @@ mod message;
 mod test;
 
 pub use attribute::{
-    L2tpAttribute, L2tpDebugFlags, L2tpEncapType, L2tpL2SpecType, L2tpPwType,
-    L2tpSeqMode, L2tpStatsAttribute,
+    L2tpAttribute, L2tpDebugFlags, L2tpEncapType, L2tpL2SpecType,
+    L2tpProtoVersion, L2tpPwType, L2tpSeqMode, L2tpStatsAttribute,
 };
 pub use ifname::L2tpIfName;
 pub use message::{L2tpCmd, L2tpMessage};

@@ -13,6 +13,7 @@ messages.
 ```rust,no_run
 use netlink_packet_l2tp::{
     L2tpAttribute, L2tpCmd, L2tpEncapType, L2tpMessage,
+    L2tpProtoVersion,
 };
 
 let message = L2tpMessage {
@@ -20,7 +21,7 @@ let message = L2tpMessage {
     attributes: vec![
         L2tpAttribute::ConnId(1000),
         L2tpAttribute::PeerConnId(2000),
-        L2tpAttribute::ProtoVersion(3),
+        L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
         L2tpAttribute::EncapType(L2tpEncapType::Udp),
     ],
 };

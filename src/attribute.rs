@@ -86,6 +86,9 @@ const L2TP_SEQ_NONE: u8 = 0;
 const L2TP_SEQ_IP: u8 = 1;
 const L2TP_SEQ_ALL: u8 = 2;
 
+const L2TP_PROTO_VERSION_2: u8 = 2;
+const L2TP_PROTO_VERSION_3: u8 = 3;
+
 const L2TP_MSG_DEBUG: u32 = 1 << 0;
 const L2TP_MSG_CONTROL: u32 = 1 << 1;
 const L2TP_MSG_SEQ: u32 = 1 << 2;
@@ -240,6 +243,39 @@ impl From<L2tpSeqMode> for u8 {
     }
 }
 
+/// L2TP protocol version of a tunnel, see `L2TP_ATTR_PROTO_VERSION` of the
+/// kernel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum L2tpProtoVersion {
+    /// L2TPv2.
+    V2,
+    /// L2TPv3.
+    V3,
+    /// A value not known to this crate.
+    Other(u8),
+}
+
+impl From<u8> for L2tpProtoVersion {
+    fn from(value: u8) -> Self {
+        match value {
+            L2TP_PROTO_VERSION_2 => Self::V2,
+            L2TP_PROTO_VERSION_3 => Self::V3,
+            value => Self::Other(value),
+        }
+    }
+}
+
+impl From<L2tpProtoVersion> for u8 {
+    fn from(value: L2tpProtoVersion) -> Self {
+        match value {
+            L2tpProtoVersion::V2 => L2TP_PROTO_VERSION_2,
+            L2tpProtoVersion::V3 => L2TP_PROTO_VERSION_3,
+            L2tpProtoVersion::Other(value) => value,
+        }
+    }
+}
+
 bitflags! {
     /// Debug message categories for tunnels and sessions, see
     /// `L2TP_ATTR_DEBUG` and `enum l2tp_debug_flags` of the kernel.
@@ -288,7 +324,7 @@ pub enum L2tpAttribute {
     DataSeq(L2tpSeqMode),
     L2SpecType(L2tpL2SpecType),
     L2SpecLen(u8),
-    ProtoVersion(u8),
+    ProtoVersion(L2tpProtoVersion),
     IfName(L2tpIfName),
     ConnId(u32),
     PeerConnId(u32),
@@ -436,7 +472,6 @@ impl Nla for L2tpAttribute {
             Self::PwType(value) => append_u16(out, (*value).into()),
             Self::EncapType(value) => append_u16(out, (*value).into()),
             Self::L2SpecLen(value)
-            | Self::ProtoVersion(value)
             | Self::UdpCsum(value)
             | Self::RecvSeq(value)
             | Self::SendSeq(value)
@@ -444,6 +479,7 @@ impl Nla for L2tpAttribute {
             | Self::UsingIpsec(value) => out.push(*value),
             Self::DataSeq(value) => out.push((*value).into()),
             Self::L2SpecType(value) => out.push((*value).into()),
+            Self::ProtoVersion(value) => out.push((*value).into()),
             Self::ConnId(value)
             | Self::PeerConnId(value)
             | Self::SessionId(value)
@@ -500,7 +536,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for L2tpAttribute {
                 parse_u8(payload).context("invalid L2TP_ATTR_L2SPEC_LEN")?,
             ),
             L2TP_ATTR_PROTO_VERSION => Self::ProtoVersion(
-                parse_u8(payload).context("invalid L2TP_ATTR_PROTO_VERSION")?,
+                parse_u8(payload)
+                    .context("invalid L2TP_ATTR_PROTO_VERSION")?
+                    .into(),
             ),
             L2TP_ATTR_IFNAME => Self::IfName(
                 L2tpIfName::parse(payload)
