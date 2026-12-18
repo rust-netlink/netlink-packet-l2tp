@@ -39,6 +39,11 @@ additional kernel environments for capture coverage.
   buffers preserve the exact UAPI layout with explicit native and network
   byte order, while parsing validates the length and address family.
 
+## Downstream integration
+
+- [ ] Update `nl-l2tp` to use the typed attributes, identifier and cookie
+  types, and semantic feature switches introduced above.
+
 ## Validation policy
 
 - [x] Keep cookie lengths 1 through 7 invalid. `L2tpCookie` and

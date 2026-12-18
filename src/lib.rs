@@ -3,9 +3,9 @@
 // Work around a rustc false positive in zerocopy-derived packed structs.
 #![allow(uncommon_codepoints)]
 
-//! The `netlink-packet-l2tp` crate is designed to parse and emit generic
-//! netlink packets of the L2TP family. The goal of this crate is saving
-//! crate users from reading the kernel netlink code.
+//! The `netlink-packet-l2tp` crate parses and emits generic netlink packets
+//! of the L2TP family and L2TP-over-IP socket address structures. The goal
+//! of this crate is saving crate users from reading the kernel code.
 //!
 //! The L2TP generic netlink family is defined in
 //! `include/uapi/linux/l2tp.h` of the Linux kernel.

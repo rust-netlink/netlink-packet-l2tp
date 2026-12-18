@@ -11,7 +11,7 @@ repository = "https://github.com/rust-netlink/netlink-packet-l2tp"
 keywords = ["netlink", "linux", "l2tp"]
 license = "MIT"
 readme = "README.md"
-description = "L2TP generic netlink packet definitions"
+description = "L2TP generic netlink and socket address definitions"
 
 [dependencies]
 bitflags = "2"

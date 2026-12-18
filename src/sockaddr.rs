@@ -49,7 +49,7 @@ struct SockaddrL2tpIp6Buffer {
 /// zero and ignored when parsing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct L2tpSockaddrIp {
-    /// Tunnel address in network byte order.
+    /// IPv4 tunnel address, emitted as network-order octets.
     pub addr: Ipv4Addr,
     /// Tunnel connection ID for the operation using this address.
     pub conn_id: L2tpTunnelId,
@@ -73,7 +73,7 @@ impl L2tpSockaddrIp {
 /// zero and ignored when parsing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct L2tpSockaddrIp6 {
-    /// Tunnel address in network byte order.
+    /// IPv6 tunnel address, emitted as network-order octets.
     pub addr: Ipv6Addr,
     /// IPv6 flow information, host byte order.
     pub flowinfo: u32,

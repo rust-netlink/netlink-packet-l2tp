@@ -1,4 +1,17 @@
 # Changelog
+## [Unreleased]
+### Breaking changes
+- Replace raw values for L2TP layer 2 header type, data sequence mode,
+  protocol version, debug flags, UDP checksums, sequence numbers, LNS mode,
+  and IPsec status with named Rust types.
+- Replace cookie byte vectors with validated `L2tpCookie` and
+  `L2tpPeerCookie` types limited to 0, 4, or 8 bytes.
+- Add distinct tunnel and session identifier newtypes, and expose
+  `L2tpSockaddrIp` and `L2tpSockaddrIp6`.
+- Reject generic-netlink header versions other than 1 while parsing
+  `L2tpMessage`.
+- Update `nl-l2tp` to construct the new attribute types before release.
+
 ## [0.4.0] - 2026-10-22
 ### Breaking changes
  - `L2tpAttribute::IfName` holds the new `L2tpIfName` instead of a `String`.

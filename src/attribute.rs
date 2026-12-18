@@ -333,8 +333,8 @@ l2tp_enabled! {
     /// UDP checksum state, see `L2TP_ATTR_UDP_CSUM` of the kernel.
     ///
     /// Kernel dump replies use `0` for disabled and `1` for enabled. When
-    /// creating or modifying a tunnel, the kernel treats the presence of
-    /// this attribute as enabling checksums, regardless of its payload.
+    /// creating a tunnel, the kernel treats the presence of this attribute
+    /// as enabling checksums, regardless of its payload.
     L2tpUdpCsum
 }
 

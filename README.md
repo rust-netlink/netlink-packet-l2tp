@@ -1,14 +1,14 @@
 # netlink-packet-l2tp
 
-L2TP generic netlink packet definitions for the
+L2TP generic netlink and socket address definitions for the
 [rust-netlink](https://github.com/rust-netlink) project.
 
-This crate only parses and emits the netlink payload of the `l2tp` generic
-netlink family (`include/uapi/linux/l2tp.h` in the Linux kernel). To talk to
-the kernel, use the [`nl-l2tp`](https://crates.io/crates/nl-l2tp) crate, or
-the [`l2tp`](https://crates.io/crates/l2tp) crate, a high-level facade over
-this one that manages L2TP tunnels and sessions without exposing netlink
-messages.
+This crate parses and emits the netlink payload of the `l2tp` generic
+netlink family and the L2TP-over-IP socket address structures from
+`include/uapi/linux/l2tp.h` in the Linux kernel. To talk to the kernel, use
+the [`nl-l2tp`](https://crates.io/crates/nl-l2tp) crate, or the
+[`l2tp`](https://crates.io/crates/l2tp) crate, a high-level facade over this
+one that manages L2TP tunnels and sessions without exposing netlink messages.
 
 ```rust,no_run
 use netlink_packet_l2tp::{
