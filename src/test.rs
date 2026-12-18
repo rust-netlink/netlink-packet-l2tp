@@ -13,8 +13,8 @@ use netlink_packet_generic::{GenlFamily, GenlHeader};
 use pretty_assertions::assert_eq;
 
 use crate::{
-    L2tpAttribute, L2tpCmd, L2tpEncapType, L2tpIfName, L2tpMessage, L2tpPwType,
-    L2tpStatsAttribute,
+    L2tpAttribute, L2tpCmd, L2tpEncapType, L2tpIfName, L2tpL2SpecType,
+    L2tpMessage, L2tpPwType, L2tpStatsAttribute,
 };
 
 /// Parse `raw` (generic netlink header followed by attributes) and check
@@ -514,7 +514,7 @@ fn test_parse_session_create_request() {
                 L2tpAttribute::SessionId(5),
                 L2tpAttribute::PeerSessionId(6),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
-                L2tpAttribute::L2SpecType(1),
+                L2tpAttribute::L2SpecType(L2tpL2SpecType::Default),
                 L2tpAttribute::L2SpecLen(4),
                 L2tpAttribute::if_name("l2tpeth0").unwrap(),
             ],
@@ -571,6 +571,27 @@ fn test_parse_data_seq_rejects_u16_payload() {
     assert!(L2tpMessage::parse_with_param(&raw[4..], header).is_err());
 }
 
+#[test]
+fn test_l2spec_type_mappings_and_unknown_round_trip() {
+    for (raw, expected) in [
+        (0, L2tpL2SpecType::None),
+        (1, L2tpL2SpecType::Default),
+        (0xfe, L2tpL2SpecType::Other(0xfe)),
+    ] {
+        assert_eq!(L2tpL2SpecType::from(raw), expected);
+        assert_eq!(u8::from(expected), raw);
+
+        let attribute = L2tpAttribute::L2SpecType(expected);
+        let mut emitted = Vec::new();
+        attribute.emit(&mut emitted).unwrap();
+        assert_eq!(emitted, emit_nla(5, &[raw]));
+        assert_eq!(
+            L2tpAttribute::parse(&NlaBuffer::new(&emitted).unwrap()).unwrap(),
+            attribute
+        );
+    }
+}
+
 // The nlmon capture tests use little-endian native integer payloads. Keep
 // explicit native-endian coverage for every payload width on all targets.
 #[test]
@@ -592,6 +613,11 @@ fn test_native_endian_attribute_payloads() {
             0x1234u16.to_ne_bytes().to_vec(),
         ),
         (L2tpAttribute::DataSeq(2), 4, vec![2]),
+        (
+            L2tpAttribute::L2SpecType(L2tpL2SpecType::Other(0xfe)),
+            5,
+            vec![0xfe],
+        ),
         (L2tpAttribute::ProtoVersion(3), 7, vec![3]),
         (
             L2tpAttribute::ConnId(0x0102_0304),

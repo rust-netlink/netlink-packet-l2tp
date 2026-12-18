@@ -78,6 +78,9 @@ const L2TP_PWTYPE_PPP: u16 = 0x0007;
 const L2TP_PWTYPE_PPP_AC: u16 = 0x0008;
 const L2TP_PWTYPE_IP: u16 = 0x000b;
 
+const L2TP_L2SPECTYPE_NONE: u8 = 0;
+const L2TP_L2SPECTYPE_DEFAULT: u8 = 1;
+
 /// Pseudowire type of a session, see `L2TP_ATTR_PW_TYPE` and
 /// `enum l2tp_pwtype` of the kernel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,6 +157,39 @@ impl From<L2tpEncapType> for u16 {
     }
 }
 
+/// Layer 2 specific header type of a session, see `L2TP_ATTR_L2SPEC_TYPE`
+/// and `enum l2tp_l2spec_type` of the kernel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum L2tpL2SpecType {
+    /// No layer 2 specific header.
+    None,
+    /// Default four-byte layer 2 specific header.
+    Default,
+    /// A value not known to this crate.
+    Other(u8),
+}
+
+impl From<u8> for L2tpL2SpecType {
+    fn from(value: u8) -> Self {
+        match value {
+            L2TP_L2SPECTYPE_NONE => Self::None,
+            L2TP_L2SPECTYPE_DEFAULT => Self::Default,
+            value => Self::Other(value),
+        }
+    }
+}
+
+impl From<L2tpL2SpecType> for u8 {
+    fn from(value: L2tpL2SpecType) -> Self {
+        match value {
+            L2tpL2SpecType::None => L2TP_L2SPECTYPE_NONE,
+            L2tpL2SpecType::Default => L2TP_L2SPECTYPE_DEFAULT,
+            L2tpL2SpecType::Other(value) => value,
+        }
+    }
+}
+
 /// An L2TP attribute.
 ///
 /// Public variants allow unchecked construction. Emitting an invalid cookie
@@ -168,7 +204,7 @@ pub enum L2tpAttribute {
     EncapType(L2tpEncapType),
     Offset(u16),
     DataSeq(u8),
-    L2SpecType(u8),
+    L2SpecType(L2tpL2SpecType),
     L2SpecLen(u8),
     ProtoVersion(u8),
     IfName(L2tpIfName),
@@ -318,7 +354,6 @@ impl Nla for L2tpAttribute {
             Self::PwType(value) => append_u16(out, (*value).into()),
             Self::EncapType(value) => append_u16(out, (*value).into()),
             Self::DataSeq(value)
-            | Self::L2SpecType(value)
             | Self::L2SpecLen(value)
             | Self::ProtoVersion(value)
             | Self::UdpCsum(value)
@@ -326,6 +361,7 @@ impl Nla for L2tpAttribute {
             | Self::SendSeq(value)
             | Self::LnsMode(value)
             | Self::UsingIpsec(value) => out.push(*value),
+            Self::L2SpecType(value) => out.push((*value).into()),
             Self::ConnId(value)
             | Self::PeerConnId(value)
             | Self::SessionId(value)
@@ -372,7 +408,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for L2tpAttribute {
                 parse_u8(payload).context("invalid L2TP_ATTR_DATA_SEQ")?,
             ),
             L2TP_ATTR_L2SPEC_TYPE => Self::L2SpecType(
-                parse_u8(payload).context("invalid L2TP_ATTR_L2SPEC_TYPE")?,
+                parse_u8(payload)
+                    .context("invalid L2TP_ATTR_L2SPEC_TYPE")?
+                    .into(),
             ),
             L2TP_ATTR_L2SPEC_LEN => Self::L2SpecLen(
                 parse_u8(payload).context("invalid L2TP_ATTR_L2SPEC_LEN")?,
