@@ -2,6 +2,7 @@
 
 use std::net::{Ipv4Addr, Ipv6Addr};
 
+use bitflags::bitflags;
 use netlink_packet_core::{
     DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext,
     Nla, NlaBuffer, NlasIterator, Parseable, append_bytes, append_i32,
@@ -84,6 +85,11 @@ const L2TP_L2SPECTYPE_DEFAULT: u8 = 1;
 const L2TP_SEQ_NONE: u8 = 0;
 const L2TP_SEQ_IP: u8 = 1;
 const L2TP_SEQ_ALL: u8 = 2;
+
+const L2TP_MSG_DEBUG: u32 = 1 << 0;
+const L2TP_MSG_CONTROL: u32 = 1 << 1;
+const L2TP_MSG_SEQ: u32 = 1 << 2;
+const L2TP_MSG_DATA: u32 = 1 << 3;
 
 /// Pseudowire type of a session, see `L2TP_ATTR_PW_TYPE` and
 /// `enum l2tp_pwtype` of the kernel.
@@ -234,6 +240,38 @@ impl From<L2tpSeqMode> for u8 {
     }
 }
 
+bitflags! {
+    /// Debug message categories for tunnels and sessions, see
+    /// `L2TP_ATTR_DEBUG` and `enum l2tp_debug_flags` of the kernel.
+    ///
+    /// Unknown bits are preserved when parsing and emission.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    #[non_exhaustive]
+    pub struct L2tpDebugFlags: u32 {
+        /// Verbose debug messages.
+        const Debug = L2TP_MSG_DEBUG;
+        /// Userspace to kernel control interface messages.
+        const Control = L2TP_MSG_CONTROL;
+        /// Sequence number messages.
+        const Seq = L2TP_MSG_SEQ;
+        /// Data packet messages.
+        const Data = L2TP_MSG_DATA;
+        const _ = !0;
+    }
+}
+
+impl From<u32> for L2tpDebugFlags {
+    fn from(value: u32) -> Self {
+        Self::from_bits_retain(value)
+    }
+}
+
+impl From<L2tpDebugFlags> for u32 {
+    fn from(value: L2tpDebugFlags) -> Self {
+        value.bits()
+    }
+}
+
 /// An L2TP attribute.
 ///
 /// Public variants allow unchecked construction. Emitting an invalid cookie
@@ -266,7 +304,7 @@ pub enum L2tpAttribute {
     VlanId(u16),
     Cookie(Vec<u8>),
     PeerCookie(Vec<u8>),
-    Debug(u32),
+    Debug(L2tpDebugFlags),
     RecvSeq(u8),
     SendSeq(u8),
     LnsMode(u8),
@@ -409,8 +447,8 @@ impl Nla for L2tpAttribute {
             Self::ConnId(value)
             | Self::PeerConnId(value)
             | Self::SessionId(value)
-            | Self::PeerSessionId(value)
-            | Self::Debug(value) => append_u32(out, *value),
+            | Self::PeerSessionId(value) => append_u32(out, *value),
+            Self::Debug(value) => append_u32(out, value.bits()),
             Self::RecvTimeout(value) => append_u64(out, *value),
             Self::Fd(value) => append_i32(out, *value),
             Self::IpSaddr(value) | Self::IpDaddr(value) => {
@@ -495,7 +533,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for L2tpAttribute {
                 "L2TP_ATTR_PEER_COOKIE",
             )?),
             L2TP_ATTR_DEBUG => Self::Debug(
-                parse_u32(payload).context("invalid L2TP_ATTR_DEBUG")?,
+                parse_u32(payload)
+                    .context("invalid L2TP_ATTR_DEBUG")?
+                    .into(),
             ),
             L2TP_ATTR_RECV_SEQ => Self::RecvSeq(
                 parse_u8(payload).context("invalid L2TP_ATTR_RECV_SEQ")?,

@@ -15,8 +15,8 @@ additional kernel environments for capture coverage.
   `L2tpSeqMode::{None, Ip, All, Other(u8)}`. The UAPI comment says `u16`,
   but the runtime netlink policy is `NLA_U8`, so the wire width remains
   one byte and unknown values are preserved.
-- [ ] Decide whether to model `L2tpAttribute::Debug(u32)` as a bitflags
-  type for `L2TP_MSG_*`, preserving unknown bits for wire compatibility.
+- [x] Model `L2tpAttribute::Debug(u32)` as `L2tpDebugFlags` for the
+  `L2TP_MSG_*` bits, preserving unknown bits for wire compatibility.
 - [ ] Wrap `Cookie(Vec<u8>)` and `PeerCookie(Vec<u8>)` in a validated
   shared `L2tpCookie` type so invalid lengths cannot be constructed and
   the two roles cannot be swapped. This is a breaking change for

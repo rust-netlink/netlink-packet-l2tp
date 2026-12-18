@@ -13,8 +13,8 @@ use netlink_packet_generic::{GenlFamily, GenlHeader};
 use pretty_assertions::assert_eq;
 
 use crate::{
-    L2tpAttribute, L2tpCmd, L2tpEncapType, L2tpIfName, L2tpL2SpecType,
-    L2tpMessage, L2tpPwType, L2tpSeqMode, L2tpStatsAttribute,
+    L2tpAttribute, L2tpCmd, L2tpDebugFlags, L2tpEncapType, L2tpIfName,
+    L2tpL2SpecType, L2tpMessage, L2tpPwType, L2tpSeqMode, L2tpStatsAttribute,
 };
 
 /// Parse `raw` (generic netlink header followed by attributes) and check
@@ -85,7 +85,7 @@ fn test_parse_tunnel_dump_reply() {
                 L2tpAttribute::ProtoVersion(3),
                 L2tpAttribute::ConnId(1000),
                 L2tpAttribute::PeerConnId(2000),
-                L2tpAttribute::Debug(0),
+                L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::EncapType(L2tpEncapType::Udp),
                 L2tpAttribute::Stats(zero_stats()),
                 L2tpAttribute::UdpCsum(0),
@@ -134,7 +134,7 @@ fn test_parse_tunnel_dump_reply_udp_csum() {
                 L2tpAttribute::ProtoVersion(3),
                 L2tpAttribute::ConnId(1000),
                 L2tpAttribute::PeerConnId(2000),
-                L2tpAttribute::Debug(0),
+                L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::EncapType(L2tpEncapType::Udp),
                 L2tpAttribute::Stats(zero_stats()),
                 L2tpAttribute::UdpCsum(1),
@@ -185,7 +185,7 @@ fn test_parse_tunnel_dump_reply_ipv6_udp_zero_csum() {
                 L2tpAttribute::ProtoVersion(3),
                 L2tpAttribute::ConnId(3000),
                 L2tpAttribute::PeerConnId(4000),
-                L2tpAttribute::Debug(0),
+                L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::EncapType(L2tpEncapType::Udp),
                 L2tpAttribute::Stats(zero_stats()),
                 L2tpAttribute::UdpZeroCsum6Tx,
@@ -238,7 +238,7 @@ fn test_parse_tunnel_dump_reply_ipv6_ip_encap() {
                 L2tpAttribute::ProtoVersion(3),
                 L2tpAttribute::ConnId(5000),
                 L2tpAttribute::PeerConnId(6000),
-                L2tpAttribute::Debug(0),
+                L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::EncapType(L2tpEncapType::Ip),
                 L2tpAttribute::Stats(zero_stats()),
                 L2tpAttribute::Ip6Saddr(Ipv6Addr::new(
@@ -288,7 +288,7 @@ fn test_parse_session_dump_reply() {
                 L2tpAttribute::SessionId(5),
                 L2tpAttribute::PeerConnId(2000),
                 L2tpAttribute::PeerSessionId(6),
-                L2tpAttribute::Debug(0),
+                L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
                 L2tpAttribute::if_name("l2tpeth0").unwrap(),
                 L2tpAttribute::RecvSeq(0),
@@ -338,7 +338,7 @@ fn test_parse_session_dump_reply_cookies() {
                 L2tpAttribute::SessionId(5),
                 L2tpAttribute::PeerConnId(2000),
                 L2tpAttribute::PeerSessionId(6),
-                L2tpAttribute::Debug(0),
+                L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
                 L2tpAttribute::if_name("l2tpeth0").unwrap(),
                 L2tpAttribute::Cookie(vec![1, 2, 3, 4]),
@@ -422,7 +422,7 @@ fn test_parse_session_dump_reply_ipv6() {
                 L2tpAttribute::SessionId(7),
                 L2tpAttribute::PeerConnId(4000),
                 L2tpAttribute::PeerSessionId(8),
-                L2tpAttribute::Debug(0),
+                L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
                 L2tpAttribute::if_name("l2tpeth6").unwrap(),
                 L2tpAttribute::RecvSeq(0),
@@ -594,6 +594,24 @@ fn test_seq_mode_mappings_and_unknown_round_trip() {
 }
 
 #[test]
+fn test_debug_flags_preserve_known_and_unknown_bits() {
+    let flags = L2tpDebugFlags::Debug
+        | L2tpDebugFlags::Seq
+        | L2tpDebugFlags::from_bits_retain(1 << 31);
+    assert_eq!(u32::from(flags), 0x8000_0005);
+    assert_eq!(L2tpDebugFlags::from(0x8000_0005), flags);
+
+    let attribute = L2tpAttribute::Debug(flags);
+    let mut emitted = Vec::new();
+    attribute.emit(&mut emitted).unwrap();
+    assert_eq!(emitted, emit_nla(17, &0x8000_0005u32.to_ne_bytes()));
+    assert_eq!(
+        L2tpAttribute::parse(&NlaBuffer::new(&emitted).unwrap()).unwrap(),
+        attribute
+    );
+}
+
+#[test]
 fn test_l2spec_type_mappings_and_unknown_round_trip() {
     for (raw, expected) in [
         (0, L2tpL2SpecType::None),
@@ -647,7 +665,7 @@ fn test_native_endian_attribute_payloads() {
             0x0102_0304u32.to_ne_bytes().to_vec(),
         ),
         (
-            L2tpAttribute::Debug(0x0102_0304),
+            L2tpAttribute::Debug(L2tpDebugFlags::from(0x0102_0304)),
             17,
             0x0102_0304u32.to_ne_bytes().to_vec(),
         ),
@@ -728,7 +746,7 @@ fn test_parse_session_dump_reply_recv_timeout() {
                 L2tpAttribute::SessionId(5),
                 L2tpAttribute::PeerConnId(2000),
                 L2tpAttribute::PeerSessionId(6),
-                L2tpAttribute::Debug(0),
+                L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
                 L2tpAttribute::if_name("l2tpeth0").unwrap(),
                 L2tpAttribute::RecvSeq(0),
