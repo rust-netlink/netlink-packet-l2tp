@@ -54,16 +54,16 @@ neither 0, 4, nor 8 bytes.
 
 Constructing or mutating the public enum variants directly bypasses the
 checked constructors. Emission checks these values, including known types
-supplied through `Other`, and panics on invalid input. Attributes must fit the
-16-bit netlink length field, including their four-byte header; statistics
-containers must also fit after accounting for the alignment of their children.
-Oversized attributes panic during length calculation or emission rather than
-truncating the length field. `L2tpMessage::emit` checks all attributes and the
-destination buffer size before writing the message payload.
+supplied through `Other`, and returns `EncodeError` for invalid input.
+Attributes must fit the 16-bit netlink length field, including their four-byte
+header; statistics containers must also fit after accounting for the alignment
+of their children. Oversized attributes fail emission rather than truncating
+the length field.
 
-The `Emitable` and `Nla` trait methods are infallible. Use the checked
-constructors, and allocate emission buffers with `buffer_len()` only after
-bounding any directly supplied raw attributes or statistics collections.
+The `Emitable` and `Nla` trait methods are fallible and transactional. On
+error, the destination buffer is unchanged, including when
+`L2tpMessage::emit` fails. Use the checked constructors for user-provided
+values and propagate the error returned by emission.
 
 Parsing rejects malformed attribute headers, invalid interface names, and
 nonempty flag or padding payloads. Unknown attributes and enum values remain
