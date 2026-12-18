@@ -14,7 +14,7 @@ use pretty_assertions::assert_eq;
 
 use crate::{
     L2tpAttribute, L2tpCmd, L2tpEncapType, L2tpIfName, L2tpL2SpecType,
-    L2tpMessage, L2tpPwType, L2tpStatsAttribute,
+    L2tpMessage, L2tpPwType, L2tpSeqMode, L2tpStatsAttribute,
 };
 
 /// Parse `raw` (generic netlink header followed by attributes) and check
@@ -558,7 +558,7 @@ fn test_parse_data_seq_u8() {
         &raw,
         &L2tpMessage {
             cmd: L2tpCmd::SessionModify,
-            attributes: vec![L2tpAttribute::DataSeq(2)],
+            attributes: vec![L2tpAttribute::DataSeq(L2tpSeqMode::All)],
         },
     );
 }
@@ -569,6 +569,28 @@ fn test_parse_data_seq_rejects_u16_payload() {
 
     let header = GenlHeader::parse(&raw).unwrap();
     assert!(L2tpMessage::parse_with_param(&raw[4..], header).is_err());
+}
+
+#[test]
+fn test_seq_mode_mappings_and_unknown_round_trip() {
+    for (raw, expected) in [
+        (0, L2tpSeqMode::None),
+        (1, L2tpSeqMode::Ip),
+        (2, L2tpSeqMode::All),
+        (0xfe, L2tpSeqMode::Other(0xfe)),
+    ] {
+        assert_eq!(L2tpSeqMode::from(raw), expected);
+        assert_eq!(u8::from(expected), raw);
+
+        let attribute = L2tpAttribute::DataSeq(expected);
+        let mut emitted = Vec::new();
+        attribute.emit(&mut emitted).unwrap();
+        assert_eq!(emitted, emit_nla(4, &[raw]));
+        assert_eq!(
+            L2tpAttribute::parse(&NlaBuffer::new(&emitted).unwrap()).unwrap(),
+            attribute
+        );
+    }
 }
 
 #[test]
@@ -612,7 +634,7 @@ fn test_native_endian_attribute_payloads() {
             3,
             0x1234u16.to_ne_bytes().to_vec(),
         ),
-        (L2tpAttribute::DataSeq(2), 4, vec![2]),
+        (L2tpAttribute::DataSeq(L2tpSeqMode::All), 4, vec![2]),
         (
             L2tpAttribute::L2SpecType(L2tpL2SpecType::Other(0xfe)),
             5,

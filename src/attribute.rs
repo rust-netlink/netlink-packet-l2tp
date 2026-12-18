@@ -81,6 +81,10 @@ const L2TP_PWTYPE_IP: u16 = 0x000b;
 const L2TP_L2SPECTYPE_NONE: u8 = 0;
 const L2TP_L2SPECTYPE_DEFAULT: u8 = 1;
 
+const L2TP_SEQ_NONE: u8 = 0;
+const L2TP_SEQ_IP: u8 = 1;
+const L2TP_SEQ_ALL: u8 = 2;
+
 /// Pseudowire type of a session, see `L2TP_ATTR_PW_TYPE` and
 /// `enum l2tp_pwtype` of the kernel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -190,6 +194,46 @@ impl From<L2tpL2SpecType> for u8 {
     }
 }
 
+/// Sequence number mode of a session, see `L2TP_ATTR_DATA_SEQ` and
+/// `enum l2tp_seqmode` of the kernel.
+///
+/// The UAPI documents this attribute as a `u16`, but the kernel netlink
+/// policy requires an `NLA_U8` payload.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum L2tpSeqMode {
+    /// No sequence numbers.
+    None,
+    /// Sequence numbers for IP packets only.
+    Ip,
+    /// Sequence numbers for all packets.
+    All,
+    /// A value not known to this crate.
+    Other(u8),
+}
+
+impl From<u8> for L2tpSeqMode {
+    fn from(value: u8) -> Self {
+        match value {
+            L2TP_SEQ_NONE => Self::None,
+            L2TP_SEQ_IP => Self::Ip,
+            L2TP_SEQ_ALL => Self::All,
+            value => Self::Other(value),
+        }
+    }
+}
+
+impl From<L2tpSeqMode> for u8 {
+    fn from(value: L2tpSeqMode) -> Self {
+        match value {
+            L2tpSeqMode::None => L2TP_SEQ_NONE,
+            L2tpSeqMode::Ip => L2TP_SEQ_IP,
+            L2tpSeqMode::All => L2TP_SEQ_ALL,
+            L2tpSeqMode::Other(value) => value,
+        }
+    }
+}
+
 /// An L2TP attribute.
 ///
 /// Public variants allow unchecked construction. Emitting an invalid cookie
@@ -203,7 +247,7 @@ pub enum L2tpAttribute {
     PwType(L2tpPwType),
     EncapType(L2tpEncapType),
     Offset(u16),
-    DataSeq(u8),
+    DataSeq(L2tpSeqMode),
     L2SpecType(L2tpL2SpecType),
     L2SpecLen(u8),
     ProtoVersion(u8),
@@ -353,14 +397,14 @@ impl Nla for L2tpAttribute {
             | Self::Mru(value) => append_u16(out, *value),
             Self::PwType(value) => append_u16(out, (*value).into()),
             Self::EncapType(value) => append_u16(out, (*value).into()),
-            Self::DataSeq(value)
-            | Self::L2SpecLen(value)
+            Self::L2SpecLen(value)
             | Self::ProtoVersion(value)
             | Self::UdpCsum(value)
             | Self::RecvSeq(value)
             | Self::SendSeq(value)
             | Self::LnsMode(value)
             | Self::UsingIpsec(value) => out.push(*value),
+            Self::DataSeq(value) => out.push((*value).into()),
             Self::L2SpecType(value) => out.push((*value).into()),
             Self::ConnId(value)
             | Self::PeerConnId(value)
@@ -405,7 +449,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for L2tpAttribute {
                 parse_u16(payload).context("invalid L2TP_ATTR_OFFSET")?,
             ),
             L2TP_ATTR_DATA_SEQ => Self::DataSeq(
-                parse_u8(payload).context("invalid L2TP_ATTR_DATA_SEQ")?,
+                parse_u8(payload)
+                    .context("invalid L2TP_ATTR_DATA_SEQ")?
+                    .into(),
             ),
             L2TP_ATTR_L2SPEC_TYPE => Self::L2SpecType(
                 parse_u8(payload)

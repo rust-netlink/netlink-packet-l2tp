@@ -11,10 +11,10 @@ additional kernel environments for capture coverage.
   `L2tpL2SpecType::{None, Default, Other(u8)}`. The kernel defines
   `enum l2tp_l2spec_type` and rejects values other than 0 and 1; `Other`
   preserves unknown values during parsing and emission.
-- [ ] Decide whether to model `L2tpAttribute::DataSeq(u8)` as
+- [x] Model `L2tpAttribute::DataSeq(u8)` as
   `L2tpSeqMode::{None, Ip, All, Other(u8)}`. The UAPI comment says `u16`,
-  but the runtime netlink policy is `NLA_U8`, so the current wire width
-  must remain unchanged.
+  but the runtime netlink policy is `NLA_U8`, so the wire width remains
+  one byte and unknown values are preserved.
 - [ ] Decide whether to model `L2tpAttribute::Debug(u32)` as a bitflags
   type for `L2TP_MSG_*`, preserving unknown bits for wire compatibility.
 - [ ] Wrap `Cookie(Vec<u8>)` and `PeerCookie(Vec<u8>)` in a validated
