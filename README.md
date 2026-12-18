@@ -27,6 +27,13 @@ let message = L2tpMessage {
 };
 ```
 
+## Typed attribute values
+
+Known wire values use named Rust types such as `L2tpProtoVersion::V3`,
+`L2tpSeqMode::All`, `L2tpDebugFlags::Control`, and `L2tpUdpCsum::Enabled`.
+Each enum has an `Other` variant, and `L2tpDebugFlags` retains unknown
+bits, so unrecognized values survive a parse/emit round trip.
+
 ## Interface names
 
 `L2tpAttribute::IfName` holds an `L2tpIfName`, stored like the kernel's

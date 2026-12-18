@@ -14,8 +14,9 @@ use pretty_assertions::assert_eq;
 
 use crate::{
     L2tpAttribute, L2tpCmd, L2tpDebugFlags, L2tpEncapType, L2tpIfName,
-    L2tpL2SpecType, L2tpMessage, L2tpProtoVersion, L2tpPwType, L2tpSeqMode,
-    L2tpStatsAttribute,
+    L2tpL2SpecType, L2tpLnsMode, L2tpMessage, L2tpProtoVersion, L2tpPwType,
+    L2tpRecvSeq, L2tpSendSeq, L2tpSeqMode, L2tpStatsAttribute, L2tpUdpCsum,
+    L2tpUsingIpsec,
 };
 
 /// Parse `raw` (generic netlink header followed by attributes) and check
@@ -89,7 +90,7 @@ fn test_parse_tunnel_dump_reply() {
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::EncapType(L2tpEncapType::Udp),
                 L2tpAttribute::Stats(zero_stats()),
-                L2tpAttribute::UdpCsum(0),
+                L2tpAttribute::UdpCsum(L2tpUdpCsum::Disabled),
                 L2tpAttribute::UdpSport(1701),
                 L2tpAttribute::UdpDport(1702),
                 L2tpAttribute::IpSaddr(Ipv4Addr::new(127, 0, 0, 1)),
@@ -138,7 +139,7 @@ fn test_parse_tunnel_dump_reply_udp_csum() {
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::EncapType(L2tpEncapType::Udp),
                 L2tpAttribute::Stats(zero_stats()),
-                L2tpAttribute::UdpCsum(1),
+                L2tpAttribute::UdpCsum(L2tpUdpCsum::Enabled),
                 L2tpAttribute::UdpSport(1701),
                 L2tpAttribute::UdpDport(1702),
                 L2tpAttribute::IpSaddr(Ipv4Addr::new(127, 0, 0, 1)),
@@ -292,9 +293,9 @@ fn test_parse_session_dump_reply() {
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
                 L2tpAttribute::if_name("l2tpeth0").unwrap(),
-                L2tpAttribute::RecvSeq(0),
-                L2tpAttribute::SendSeq(0),
-                L2tpAttribute::LnsMode(0),
+                L2tpAttribute::RecvSeq(L2tpRecvSeq::Disabled),
+                L2tpAttribute::SendSeq(L2tpSendSeq::Disabled),
+                L2tpAttribute::LnsMode(L2tpLnsMode::Lac),
                 L2tpAttribute::Stats(zero_stats()),
             ],
         },
@@ -344,9 +345,9 @@ fn test_parse_session_dump_reply_cookies() {
                 L2tpAttribute::if_name("l2tpeth0").unwrap(),
                 L2tpAttribute::Cookie(vec![1, 2, 3, 4]),
                 L2tpAttribute::PeerCookie(vec![1, 2, 3, 4, 5, 6, 7, 8]),
-                L2tpAttribute::RecvSeq(1),
-                L2tpAttribute::SendSeq(1),
-                L2tpAttribute::LnsMode(0),
+                L2tpAttribute::RecvSeq(L2tpRecvSeq::Enabled),
+                L2tpAttribute::SendSeq(L2tpSendSeq::Enabled),
+                L2tpAttribute::LnsMode(L2tpLnsMode::Lac),
                 L2tpAttribute::Stats(zero_stats()),
             ],
         },
@@ -426,9 +427,9 @@ fn test_parse_session_dump_reply_ipv6() {
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
                 L2tpAttribute::if_name("l2tpeth6").unwrap(),
-                L2tpAttribute::RecvSeq(0),
-                L2tpAttribute::SendSeq(0),
-                L2tpAttribute::LnsMode(0),
+                L2tpAttribute::RecvSeq(L2tpRecvSeq::Disabled),
+                L2tpAttribute::SendSeq(L2tpSendSeq::Disabled),
+                L2tpAttribute::LnsMode(L2tpLnsMode::Lac),
                 L2tpAttribute::Stats(zero_stats()),
             ],
         },
@@ -634,6 +635,47 @@ fn test_proto_version_mappings_and_unknown_round_trip() {
 }
 
 #[test]
+fn test_semantic_u8_modes_preserve_unknown_values() {
+    let cases = [
+        (13, 0, L2tpAttribute::UdpCsum(L2tpUdpCsum::Disabled)),
+        (13, 1, L2tpAttribute::UdpCsum(L2tpUdpCsum::Enabled)),
+        (13, 0xfe, L2tpAttribute::UdpCsum(L2tpUdpCsum::Other(0xfe))),
+        (18, 0, L2tpAttribute::RecvSeq(L2tpRecvSeq::Disabled)),
+        (18, 1, L2tpAttribute::RecvSeq(L2tpRecvSeq::Enabled)),
+        (18, 0xfe, L2tpAttribute::RecvSeq(L2tpRecvSeq::Other(0xfe))),
+        (19, 0, L2tpAttribute::SendSeq(L2tpSendSeq::Disabled)),
+        (19, 1, L2tpAttribute::SendSeq(L2tpSendSeq::Enabled)),
+        (19, 0xfe, L2tpAttribute::SendSeq(L2tpSendSeq::Other(0xfe))),
+        (20, 0, L2tpAttribute::LnsMode(L2tpLnsMode::Lac)),
+        (20, 1, L2tpAttribute::LnsMode(L2tpLnsMode::Lns)),
+        (20, 0xfe, L2tpAttribute::LnsMode(L2tpLnsMode::Other(0xfe))),
+        (21, 0, L2tpAttribute::UsingIpsec(L2tpUsingIpsec::Disabled)),
+        (21, 1, L2tpAttribute::UsingIpsec(L2tpUsingIpsec::Enabled)),
+        (
+            21,
+            0xfe,
+            L2tpAttribute::UsingIpsec(L2tpUsingIpsec::Other(0xfe)),
+        ),
+    ];
+
+    for (kind, raw, attribute) in cases {
+        let mut emitted = Vec::new();
+        attribute.emit(&mut emitted).unwrap();
+        assert_eq!(emitted, emit_nla(kind, &[raw]));
+        assert_eq!(
+            L2tpAttribute::parse(&NlaBuffer::new(&emitted).unwrap()).unwrap(),
+            attribute
+        );
+    }
+
+    assert_eq!(L2tpUdpCsum::from(true), L2tpUdpCsum::Enabled);
+    assert_eq!(L2tpRecvSeq::from(false), L2tpRecvSeq::Disabled);
+    assert_eq!(L2tpSendSeq::from(true), L2tpSendSeq::Enabled);
+    assert_eq!(L2tpLnsMode::from(true), L2tpLnsMode::Lns);
+    assert_eq!(L2tpUsingIpsec::from(false), L2tpUsingIpsec::Disabled);
+}
+
+#[test]
 fn test_l2spec_type_mappings_and_unknown_round_trip() {
     for (raw, expected) in [
         (0, L2tpL2SpecType::None),
@@ -775,9 +817,9 @@ fn test_parse_session_dump_reply_recv_timeout() {
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
                 L2tpAttribute::if_name("l2tpeth0").unwrap(),
-                L2tpAttribute::RecvSeq(0),
-                L2tpAttribute::SendSeq(0),
-                L2tpAttribute::LnsMode(0),
+                L2tpAttribute::RecvSeq(L2tpRecvSeq::Disabled),
+                L2tpAttribute::SendSeq(L2tpSendSeq::Disabled),
+                L2tpAttribute::LnsMode(L2tpLnsMode::Lac),
                 L2tpAttribute::RecvTimeout(250),
                 L2tpAttribute::Stats(zero_stats()),
             ],

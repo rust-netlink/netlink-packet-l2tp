@@ -21,11 +21,10 @@ additional kernel environments for capture coverage.
   shared `L2tpCookie` type so invalid lengths cannot be constructed and
   the two roles cannot be swapped. This is a breaking change for
   `nl-l2tp`, which currently exposes `Option<Vec<u8>>`.
-- [ ] Decide whether `UdpCsum`, `RecvSeq`, `SendSeq`, `LnsMode`, and
-  `UsingIpsec` should use semantic wrapper types instead of raw `u8`.
-  `UdpCsum` is especially subtle: tunnel creation treats presence as a
-  flag, while dump replies carry a 0 or 1 value. Any wrapper must preserve
-  noncanonical values if parse and emit must remain lossless.
+- [x] Replace the raw `u8` payloads of `UdpCsum`, `RecvSeq`, `SendSeq`,
+  `LnsMode`, and `UsingIpsec` with semantic wrapper types. Each type
+  preserves noncanonical values through `Other`; `UdpCsum` documents that
+  tunnel creation treats attribute presence as enabling checksums.
 - [x] Model `ProtoVersion(u8)` as `L2tpProtoVersion::{V2, V3, Other(u8)}`.
   The kernel stores the raw byte without validating it first, so `Other`
   preserves future values losslessly.

@@ -37,8 +37,9 @@ mod message;
 mod test;
 
 pub use attribute::{
-    L2tpAttribute, L2tpDebugFlags, L2tpEncapType, L2tpL2SpecType,
-    L2tpProtoVersion, L2tpPwType, L2tpSeqMode, L2tpStatsAttribute,
+    L2tpAttribute, L2tpDebugFlags, L2tpEncapType, L2tpL2SpecType, L2tpLnsMode,
+    L2tpProtoVersion, L2tpPwType, L2tpRecvSeq, L2tpSendSeq, L2tpSeqMode,
+    L2tpStatsAttribute, L2tpUdpCsum, L2tpUsingIpsec,
 };
 pub use ifname::L2tpIfName;
 pub use message::{L2tpCmd, L2tpMessage};

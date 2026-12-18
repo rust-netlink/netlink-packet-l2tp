@@ -276,6 +276,134 @@ impl From<L2tpProtoVersion> for u8 {
     }
 }
 
+macro_rules! l2tp_enabled {
+    ($(#[$meta:meta])* $name:ident) => {
+        $(#[$meta])*
+        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+        #[non_exhaustive]
+        pub enum $name {
+            /// The feature is disabled, wire value `0`.
+            #[default]
+            Disabled,
+            /// The feature is enabled, wire value `1`.
+            Enabled,
+            /// A value not known to this crate.
+            Other(u8),
+        }
+
+        impl $name {
+            /// Return the wire value without losing noncanonical bytes.
+            pub const fn as_u8(self) -> u8 {
+                match self {
+                    Self::Disabled => 0,
+                    Self::Enabled => 1,
+                    Self::Other(value) => value,
+                }
+            }
+        }
+
+        impl From<u8> for $name {
+            fn from(value: u8) -> Self {
+                match value {
+                    0 => Self::Disabled,
+                    1 => Self::Enabled,
+                    value => Self::Other(value),
+                }
+            }
+        }
+
+        impl From<bool> for $name {
+            fn from(value: bool) -> Self {
+                if value {
+                    Self::Enabled
+                } else {
+                    Self::Disabled
+                }
+            }
+        }
+
+        impl From<$name> for u8 {
+            fn from(value: $name) -> Self {
+                value.as_u8()
+            }
+        }
+    };
+}
+
+l2tp_enabled! {
+    /// UDP checksum state, see `L2TP_ATTR_UDP_CSUM` of the kernel.
+    ///
+    /// Kernel dump replies use `0` for disabled and `1` for enabled. When
+    /// creating or modifying a tunnel, the kernel treats the presence of
+    /// this attribute as enabling checksums, regardless of its payload.
+    L2tpUdpCsum
+}
+
+l2tp_enabled! {
+    /// Whether a session expects sequence numbers on receive, see
+    /// `L2TP_ATTR_RECV_SEQ` of the kernel.
+    L2tpRecvSeq
+}
+
+l2tp_enabled! {
+    /// Whether a session sends sequence numbers, see `L2TP_ATTR_SEND_SEQ`
+    /// of the kernel.
+    L2tpSendSeq
+}
+
+l2tp_enabled! {
+    /// Whether a session reports XFRM-backed IPsec, see
+    /// `L2TP_ATTR_USING_IPSEC` of the kernel.
+    L2tpUsingIpsec
+}
+
+/// Whether a session behaves as an LNS or LAC, see `L2TP_ATTR_LNS_MODE` of
+/// the kernel.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum L2tpLnsMode {
+    /// Act as an L2TP Access Concentrator, wire value `0`.
+    #[default]
+    Lac,
+    /// Act as an L2TP Network Server, wire value `1`.
+    Lns,
+    /// A value not known to this crate.
+    Other(u8),
+}
+
+impl L2tpLnsMode {
+    /// Return the wire value without losing noncanonical bytes.
+    pub const fn as_u8(self) -> u8 {
+        match self {
+            Self::Lac => 0,
+            Self::Lns => 1,
+            Self::Other(value) => value,
+        }
+    }
+}
+
+impl From<u8> for L2tpLnsMode {
+    fn from(value: u8) -> Self {
+        match value {
+            0 => Self::Lac,
+            1 => Self::Lns,
+            value => Self::Other(value),
+        }
+    }
+}
+
+impl From<bool> for L2tpLnsMode {
+    fn from(value: bool) -> Self {
+        if value { Self::Lns } else { Self::Lac }
+    }
+}
+
+impl From<L2tpLnsMode> for u8 {
+    fn from(value: L2tpLnsMode) -> Self {
+        value.as_u8()
+    }
+}
+
 bitflags! {
     /// Debug message categories for tunnels and sessions, see
     /// `L2TP_ATTR_DEBUG` and `enum l2tp_debug_flags` of the kernel.
@@ -336,15 +464,15 @@ pub enum L2tpAttribute {
     /// only its presence matters and any value, including 0, enables
     /// checksums. Only add this attribute when enabling checksums. In dump
     /// replies the kernel sends a u8 value of 0 or 1.
-    UdpCsum(u8),
+    UdpCsum(L2tpUdpCsum),
     VlanId(u16),
     Cookie(Vec<u8>),
     PeerCookie(Vec<u8>),
     Debug(L2tpDebugFlags),
-    RecvSeq(u8),
-    SendSeq(u8),
-    LnsMode(u8),
-    UsingIpsec(u8),
+    RecvSeq(L2tpRecvSeq),
+    SendSeq(L2tpSendSeq),
+    LnsMode(L2tpLnsMode),
+    UsingIpsec(L2tpUsingIpsec),
     RecvTimeout(u64),
     /// File descriptor of a managed tunnel socket, `L2TP_ATTR_FD`.
     ///
@@ -471,15 +599,15 @@ impl Nla for L2tpAttribute {
             | Self::Mru(value) => append_u16(out, *value),
             Self::PwType(value) => append_u16(out, (*value).into()),
             Self::EncapType(value) => append_u16(out, (*value).into()),
-            Self::L2SpecLen(value)
-            | Self::UdpCsum(value)
-            | Self::RecvSeq(value)
-            | Self::SendSeq(value)
-            | Self::LnsMode(value)
-            | Self::UsingIpsec(value) => out.push(*value),
+            Self::L2SpecLen(value) => out.push(*value),
             Self::DataSeq(value) => out.push((*value).into()),
             Self::L2SpecType(value) => out.push((*value).into()),
             Self::ProtoVersion(value) => out.push((*value).into()),
+            Self::UdpCsum(value) => out.push((*value).into()),
+            Self::RecvSeq(value) => out.push((*value).into()),
+            Self::SendSeq(value) => out.push((*value).into()),
+            Self::LnsMode(value) => out.push((*value).into()),
+            Self::UsingIpsec(value) => out.push((*value).into()),
             Self::ConnId(value)
             | Self::PeerConnId(value)
             | Self::SessionId(value)
@@ -558,7 +686,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for L2tpAttribute {
                     .context("invalid L2TP_ATTR_PEER_SESSION_ID")?,
             ),
             L2TP_ATTR_UDP_CSUM => Self::UdpCsum(
-                parse_u8(payload).context("invalid L2TP_ATTR_UDP_CSUM")?,
+                parse_u8(payload)
+                    .context("invalid L2TP_ATTR_UDP_CSUM")?
+                    .into(),
             ),
             L2TP_ATTR_VLAN_ID => Self::VlanId(
                 parse_u16(payload).context("invalid L2TP_ATTR_VLAN_ID")?,
@@ -576,16 +706,24 @@ impl<'a> Parseable<NlaBuffer<'a>> for L2tpAttribute {
                     .into(),
             ),
             L2TP_ATTR_RECV_SEQ => Self::RecvSeq(
-                parse_u8(payload).context("invalid L2TP_ATTR_RECV_SEQ")?,
+                parse_u8(payload)
+                    .context("invalid L2TP_ATTR_RECV_SEQ")?
+                    .into(),
             ),
             L2TP_ATTR_SEND_SEQ => Self::SendSeq(
-                parse_u8(payload).context("invalid L2TP_ATTR_SEND_SEQ")?,
+                parse_u8(payload)
+                    .context("invalid L2TP_ATTR_SEND_SEQ")?
+                    .into(),
             ),
             L2TP_ATTR_LNS_MODE => Self::LnsMode(
-                parse_u8(payload).context("invalid L2TP_ATTR_LNS_MODE")?,
+                parse_u8(payload)
+                    .context("invalid L2TP_ATTR_LNS_MODE")?
+                    .into(),
             ),
             L2TP_ATTR_USING_IPSEC => Self::UsingIpsec(
-                parse_u8(payload).context("invalid L2TP_ATTR_USING_IPSEC")?,
+                parse_u8(payload)
+                    .context("invalid L2TP_ATTR_USING_IPSEC")?
+                    .into(),
             ),
             L2TP_ATTR_RECV_TIMEOUT => Self::RecvTimeout(
                 parse_u64(payload).context("invalid L2TP_ATTR_RECV_TIMEOUT")?,
