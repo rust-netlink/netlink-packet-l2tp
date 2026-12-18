@@ -8,6 +8,8 @@ use netlink_packet_generic::{GenlFamily, GenlHeader};
 
 use crate::L2tpAttribute;
 
+const L2TP_GENL_VERSION: u8 = 1;
+
 // `L2TP_CMD_*` of the kernel, exposed through the `L2tpCmd` enum, the raw
 // values stay private.
 const L2TP_CMD_NOOP: u8 = 0;
@@ -90,7 +92,7 @@ impl GenlFamily for L2tpMessage {
     }
 
     fn outbound_version() -> u8 {
-        1
+        L2TP_GENL_VERSION
     }
 
     fn command(&self) -> u8 {
@@ -109,6 +111,12 @@ impl ParseableParametrized<[u8], GenlHeader> for L2tpMessage {
         buf: &[u8],
         header: GenlHeader,
     ) -> Result<Self, DecodeError> {
+        if header.version != L2TP_GENL_VERSION {
+            return Err(DecodeError::from(format!(
+                "unsupported L2TP generic netlink version {}, expecting {}",
+                header.version, L2TP_GENL_VERSION
+            )));
+        }
         Ok(Self {
             cmd: header.cmd.into(),
             attributes: parse_attributes(buf)?,

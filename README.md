@@ -82,10 +82,11 @@ error, the destination buffer is unchanged, including when
 `L2tpMessage::emit` fails. Use the checked constructors for user-provided
 values and propagate the error returned by emission.
 
-Parsing rejects malformed attribute headers, invalid interface names, and
-nonempty flag or padding payloads, and cookies of lengths other than 0, 4, or
-8. Unknown attributes and enum values remain supported; validation does not
-impose command-specific kernel policy or check whether a socket file
-descriptor is open.
+Parsing rejects malformed attribute headers, invalid interface names,
+nonempty flag or padding payloads, and cookies of lengths other than 0, 4,
+or 8. `L2tpMessage::parse_with_param` also rejects generic-netlink versions
+other than the kernel family version 1. Unknown attributes and enum values
+remain supported; validation does not impose command-specific kernel policy
+or check whether a socket file descriptor is open.
 
 License: MIT

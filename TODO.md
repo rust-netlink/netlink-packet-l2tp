@@ -31,9 +31,9 @@ additional kernel environments for capture coverage.
 - [x] Add dedicated `L2tpTunnelId`, `L2tpPeerTunnelId`, `L2tpSessionId`,
   and `L2tpPeerSessionId` types to prevent mixing the four `u32`
   identifiers by position.
-- [ ] Decide whether `L2tpMessage::parse_with_param()` should reject a
-  generic-netlink header version other than 1. The kernel currently
-  ignores the version during dispatch.
+- [x] Make `L2tpMessage::parse_with_param()` reject a generic-netlink
+  header version other than 1. Kernel replies always use family version
+  1 even though request dispatch itself does not check the version.
 - [ ] Decide whether this crate should also expose
   `struct sockaddr_l2tpip` and `struct sockaddr_l2tpip6` from the same
   UAPI header. If added, parse and emit them as packed `zerocopy` structs

@@ -945,6 +945,30 @@ fn test_parse_tunnel_delete_request() {
 #[test]
 fn test_family_name() {
     assert_eq!(L2tpMessage::family_name(), "l2tp");
+    assert_eq!(L2tpMessage::outbound_version(), 1);
+}
+
+#[test]
+fn test_rejects_unsupported_generic_netlink_versions() {
+    for version in [0, 2, u8::MAX] {
+        let header = GenlHeader {
+            cmd: L2tpCmd::Noop.into(),
+            version,
+        };
+        assert!(
+            L2tpMessage::parse_with_param(&[], header).is_err(),
+            "accepted generic netlink version {version}"
+        );
+    }
+
+    let header = GenlHeader {
+        cmd: L2tpCmd::Noop.into(),
+        version: 1,
+    };
+    assert_eq!(
+        L2tpMessage::parse_with_param(&[], header).unwrap(),
+        L2tpMessage::new(L2tpCmd::Noop)
+    );
 }
 
 #[test]
