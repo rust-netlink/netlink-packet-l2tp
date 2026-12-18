@@ -16,14 +16,14 @@
 //! ```no_run
 //! use netlink_packet_l2tp::{
 //!     L2tpAttribute, L2tpCmd, L2tpEncapType, L2tpMessage,
-//!     L2tpProtoVersion,
+//!     L2tpPeerTunnelId, L2tpProtoVersion, L2tpTunnelId,
 //! };
 //!
 //! let message = L2tpMessage {
 //!     cmd: L2tpCmd::TunnelCreate,
 //!     attributes: vec![
-//!         L2tpAttribute::ConnId(1000),
-//!         L2tpAttribute::PeerConnId(2000),
+//!         L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
+//!         L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(2000)),
 //!         L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
 //!         L2tpAttribute::EncapType(L2tpEncapType::Udp),
 //!     ],
@@ -31,6 +31,7 @@
 //! ```
 
 mod attribute;
+mod id;
 mod ifname;
 mod message;
 #[cfg(test)]
@@ -40,6 +41,9 @@ pub use attribute::{
     L2tpAttribute, L2tpDebugFlags, L2tpEncapType, L2tpL2SpecType, L2tpLnsMode,
     L2tpProtoVersion, L2tpPwType, L2tpRecvSeq, L2tpSendSeq, L2tpSeqMode,
     L2tpStatsAttribute, L2tpUdpCsum, L2tpUsingIpsec,
+};
+pub use id::{
+    L2tpPeerSessionId, L2tpPeerTunnelId, L2tpSessionId, L2tpTunnelId,
 };
 pub use ifname::L2tpIfName;
 pub use message::{L2tpCmd, L2tpMessage};

@@ -28,9 +28,9 @@ additional kernel environments for capture coverage.
 - [x] Model `ProtoVersion(u8)` as `L2tpProtoVersion::{V2, V3, Other(u8)}`.
   The kernel stores the raw byte without validating it first, so `Other`
   preserves future values losslessly.
-- [ ] Consider dedicated tunnel and session ID types to prevent mixing the
-  four `u32` identifiers by position, accepting that this is a broad API
-  break for callers.
+- [x] Add dedicated `L2tpTunnelId`, `L2tpPeerTunnelId`, `L2tpSessionId`,
+  and `L2tpPeerSessionId` types to prevent mixing the four `u32`
+  identifiers by position.
 - [ ] Decide whether `L2tpMessage::parse_with_param()` should reject a
   generic-netlink header version other than 1. The kernel currently
   ignores the version during dispatch.

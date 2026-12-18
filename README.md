@@ -13,14 +13,14 @@ messages.
 ```rust,no_run
 use netlink_packet_l2tp::{
     L2tpAttribute, L2tpCmd, L2tpEncapType, L2tpMessage,
-    L2tpProtoVersion,
+    L2tpPeerTunnelId, L2tpProtoVersion, L2tpTunnelId,
 };
 
 let message = L2tpMessage {
     cmd: L2tpCmd::TunnelCreate,
     attributes: vec![
-        L2tpAttribute::ConnId(1000),
-        L2tpAttribute::PeerConnId(2000),
+        L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
+        L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(2000)),
         L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
         L2tpAttribute::EncapType(L2tpEncapType::Udp),
     ],
@@ -33,6 +33,10 @@ Known wire values use named Rust types such as `L2tpProtoVersion::V3`,
 `L2tpSeqMode::All`, `L2tpDebugFlags::Control`, and `L2tpUdpCsum::Enabled`.
 Each enum has an `Other` variant, and `L2tpDebugFlags` retains unknown
 bits, so unrecognized values survive a parse/emit round trip.
+
+Tunnel and session identifiers use `L2tpTunnelId`, `L2tpPeerTunnelId`,
+`L2tpSessionId`, and `L2tpPeerSessionId` so local and peer IDs cannot be
+swapped by position.
 
 ## Interface names
 

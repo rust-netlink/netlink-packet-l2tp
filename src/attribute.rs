@@ -10,7 +10,10 @@ use netlink_packet_core::{
     parse_u32, parse_u64,
 };
 
-use crate::L2tpIfName;
+use crate::{
+    L2tpIfName, L2tpPeerSessionId, L2tpPeerTunnelId, L2tpSessionId,
+    L2tpTunnelId,
+};
 
 const L2TP_ATTR_PW_TYPE: u16 = 1;
 const L2TP_ATTR_ENCAP_TYPE: u16 = 2;
@@ -454,10 +457,14 @@ pub enum L2tpAttribute {
     L2SpecLen(u8),
     ProtoVersion(L2tpProtoVersion),
     IfName(L2tpIfName),
-    ConnId(u32),
-    PeerConnId(u32),
-    SessionId(u32),
-    PeerSessionId(u32),
+    /// Local tunnel ID, `L2TP_ATTR_CONN_ID`.
+    ConnId(L2tpTunnelId),
+    /// Peer tunnel ID, `L2TP_ATTR_PEER_CONN_ID`.
+    PeerConnId(L2tpPeerTunnelId),
+    /// Local session ID, `L2TP_ATTR_SESSION_ID`.
+    SessionId(L2tpSessionId),
+    /// Peer session ID, `L2TP_ATTR_PEER_SESSION_ID`.
+    PeerSessionId(L2tpPeerSessionId),
     /// UDP checksum state, `L2TP_ATTR_UDP_CSUM`.
     ///
     /// The kernel treats this attribute as a flag when creating a tunnel:
@@ -608,10 +615,10 @@ impl Nla for L2tpAttribute {
             Self::SendSeq(value) => out.push((*value).into()),
             Self::LnsMode(value) => out.push((*value).into()),
             Self::UsingIpsec(value) => out.push((*value).into()),
-            Self::ConnId(value)
-            | Self::PeerConnId(value)
-            | Self::SessionId(value)
-            | Self::PeerSessionId(value) => append_u32(out, *value),
+            Self::ConnId(value) => append_u32(out, value.get()),
+            Self::PeerConnId(value) => append_u32(out, value.get()),
+            Self::SessionId(value) => append_u32(out, value.get()),
+            Self::PeerSessionId(value) => append_u32(out, value.get()),
             Self::Debug(value) => append_u32(out, value.bits()),
             Self::RecvTimeout(value) => append_u64(out, *value),
             Self::Fd(value) => append_i32(out, *value),
@@ -673,17 +680,24 @@ impl<'a> Parseable<NlaBuffer<'a>> for L2tpAttribute {
                     .context("invalid L2TP_ATTR_IFNAME")?,
             ),
             L2TP_ATTR_CONN_ID => Self::ConnId(
-                parse_u32(payload).context("invalid L2TP_ATTR_CONN_ID")?,
+                parse_u32(payload)
+                    .context("invalid L2TP_ATTR_CONN_ID")?
+                    .into(),
             ),
             L2TP_ATTR_PEER_CONN_ID => Self::PeerConnId(
-                parse_u32(payload).context("invalid L2TP_ATTR_PEER_CONN_ID")?,
+                parse_u32(payload)
+                    .context("invalid L2TP_ATTR_PEER_CONN_ID")?
+                    .into(),
             ),
             L2TP_ATTR_SESSION_ID => Self::SessionId(
-                parse_u32(payload).context("invalid L2TP_ATTR_SESSION_ID")?,
+                parse_u32(payload)
+                    .context("invalid L2TP_ATTR_SESSION_ID")?
+                    .into(),
             ),
             L2TP_ATTR_PEER_SESSION_ID => Self::PeerSessionId(
                 parse_u32(payload)
-                    .context("invalid L2TP_ATTR_PEER_SESSION_ID")?,
+                    .context("invalid L2TP_ATTR_PEER_SESSION_ID")?
+                    .into(),
             ),
             L2TP_ATTR_UDP_CSUM => Self::UdpCsum(
                 parse_u8(payload)
