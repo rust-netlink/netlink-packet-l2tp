@@ -38,6 +38,10 @@ Tunnel and session identifiers use `L2tpTunnelId`, `L2tpPeerTunnelId`,
 `L2tpSessionId`, and `L2tpPeerSessionId` so local and peer IDs cannot be
 swapped by position.
 
+Cookies use the role-specific `L2tpCookie` and `L2tpPeerCookie` types.
+Each accepts only the protocol-defined lengths of 0, 4, or 8 bytes and
+preserves the local and peer roles at compile time.
+
 ## Interface names
 
 `L2tpAttribute::IfName` holds an `L2tpIfName`, stored like the kernel's
@@ -60,13 +64,14 @@ are accepted for compatibility.
 
 ## Validation and unchecked values
 
-Use `L2tpAttribute::cookie` and `L2tpAttribute::peer_cookie` for user-provided
-cookies. These constructors return an error for cookies whose length is
-neither 0, 4, nor 8 bytes.
+Create cookies with `L2tpCookie::new` or `L2tpPeerCookie::new` (or their
+`TryFrom` implementations), or with `L2tpAttribute::cookie` and
+`L2tpAttribute::peer_cookie`. These constructors return an error for cookies
+whose length is neither 0, 4, nor 8 bytes. The distinct cookie types keep
+local and peer cookies from being swapped accidentally.
 
-Constructing or mutating the public enum variants directly bypasses the
-checked constructors. Emission checks these values, including known types
-supplied through `Other`, and returns `EncodeError` for invalid input.
+Known types supplied through `Other` are still checked during emission, which
+returns `EncodeError` for invalid input.
 Attributes must fit the 16-bit netlink length field, including their four-byte
 header; statistics containers must also fit after accounting for the alignment
 of their children. Oversized attributes fail emission rather than truncating
@@ -78,8 +83,9 @@ error, the destination buffer is unchanged, including when
 values and propagate the error returned by emission.
 
 Parsing rejects malformed attribute headers, invalid interface names, and
-nonempty flag or padding payloads. Unknown attributes and enum values remain
-supported; validation does not impose command-specific kernel policy or check
-whether a socket file descriptor is open.
+nonempty flag or padding payloads, and cookies of lengths other than 0, 4, or
+8. Unknown attributes and enum values remain supported; validation does not
+impose command-specific kernel policy or check whether a socket file
+descriptor is open.
 
 License: MIT

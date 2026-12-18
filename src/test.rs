@@ -13,11 +13,11 @@ use netlink_packet_generic::{GenlFamily, GenlHeader};
 use pretty_assertions::assert_eq;
 
 use crate::{
-    L2tpAttribute, L2tpCmd, L2tpDebugFlags, L2tpEncapType, L2tpIfName,
-    L2tpL2SpecType, L2tpLnsMode, L2tpMessage, L2tpPeerSessionId,
-    L2tpPeerTunnelId, L2tpProtoVersion, L2tpPwType, L2tpRecvSeq, L2tpSendSeq,
-    L2tpSeqMode, L2tpSessionId, L2tpStatsAttribute, L2tpTunnelId, L2tpUdpCsum,
-    L2tpUsingIpsec,
+    L2tpAttribute, L2tpCmd, L2tpCookie, L2tpDebugFlags, L2tpEncapType,
+    L2tpIfName, L2tpL2SpecType, L2tpLnsMode, L2tpMessage, L2tpPeerCookie,
+    L2tpPeerSessionId, L2tpPeerTunnelId, L2tpProtoVersion, L2tpPwType,
+    L2tpRecvSeq, L2tpSendSeq, L2tpSeqMode, L2tpSessionId, L2tpStatsAttribute,
+    L2tpTunnelId, L2tpUdpCsum, L2tpUsingIpsec,
 };
 
 /// Parse `raw` (generic netlink header followed by attributes) and check
@@ -344,8 +344,10 @@ fn test_parse_session_dump_reply_cookies() {
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
                 L2tpAttribute::if_name("l2tpeth0").unwrap(),
-                L2tpAttribute::Cookie(vec![1, 2, 3, 4]),
-                L2tpAttribute::PeerCookie(vec![1, 2, 3, 4, 5, 6, 7, 8]),
+                L2tpAttribute::Cookie(L2tpCookie::from([1, 2, 3, 4])),
+                L2tpAttribute::PeerCookie(L2tpPeerCookie::from([
+                    1, 2, 3, 4, 5, 6, 7, 8,
+                ])),
                 L2tpAttribute::RecvSeq(L2tpRecvSeq::Enabled),
                 L2tpAttribute::SendSeq(L2tpSendSeq::Enabled),
                 L2tpAttribute::LnsMode(L2tpLnsMode::Lac),
@@ -356,7 +358,25 @@ fn test_parse_session_dump_reply_cookies() {
 }
 
 #[test]
-fn test_cookie_constructors_validate_length() {
+fn test_cookie_types_and_attribute_constructors_validate_length() {
+    let empty = L2tpCookie::empty();
+    assert!(empty.is_empty());
+    assert_eq!(empty.len(), 0);
+    assert_eq!(empty.as_bytes(), []);
+    assert_eq!(Vec::<u8>::from(empty), []);
+
+    let four = L2tpCookie::new([1, 2, 3, 4]).unwrap();
+    assert!(!four.is_empty());
+    assert_eq!(four.len(), 4);
+    assert_eq!(four.as_bytes(), [1, 2, 3, 4]);
+    assert_eq!(four.as_ref(), [1, 2, 3, 4]);
+    assert_eq!(Vec::<u8>::from(four), [1, 2, 3, 4]);
+
+    let eight = L2tpPeerCookie::try_from(vec![1, 2, 3, 4, 5, 6, 7, 8]).unwrap();
+    assert_eq!(eight.len(), 8);
+    assert_eq!(eight.as_bytes(), [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert_eq!(L2tpCookie::MAX_LEN, 8);
+
     assert!(L2tpAttribute::cookie(vec![]).is_ok());
     assert!(L2tpAttribute::cookie(vec![0; 4]).is_ok());
     assert!(L2tpAttribute::cookie(vec![0; 8]).is_ok());
@@ -365,6 +385,8 @@ fn test_cookie_constructors_validate_length() {
     assert!(L2tpAttribute::peer_cookie(vec![0; 8]).is_ok());
 
     for len in [1, 2, 3, 5, 6, 7, 9] {
+        assert!(L2tpCookie::new(vec![0; len]).is_err());
+        assert!(L2tpPeerCookie::try_from(vec![0; len]).is_err());
         assert!(L2tpAttribute::cookie(vec![0; len]).is_err());
         assert!(L2tpAttribute::peer_cookie(vec![0; len]).is_err());
     }
@@ -376,7 +398,13 @@ fn test_parse_cookie_validates_length() {
         for kind in [15u16, 16] {
             let raw = emit_nla(kind, &vec![0; len]);
             let nla = NlaBuffer::new(&raw).unwrap();
-            assert!(L2tpAttribute::parse(&nla).is_ok());
+            let parsed = L2tpAttribute::parse(&nla).unwrap();
+            let cookie_bytes = match &parsed {
+                L2tpAttribute::Cookie(cookie) => cookie.as_bytes(),
+                L2tpAttribute::PeerCookie(cookie) => cookie.as_bytes(),
+                other => panic!("unexpected attribute: {other:?}"),
+            };
+            assert_eq!(cookie_bytes, vec![0; len]);
         }
     }
 
@@ -1064,9 +1092,6 @@ fn test_ifname_conversions() {
 fn test_invalid_public_variants_are_rejected_before_message_writes() {
     let invalid =
         vec![
-            L2tpAttribute::Cookie(vec![0; 1]),
-            L2tpAttribute::PeerCookie(vec![0; 9]),
-            L2tpAttribute::Cookie(vec![0; 65536]),
             L2tpAttribute::Other(DefaultNla::new(100, vec![0; 65532])),
             L2tpAttribute::Stats(vec![L2tpStatsAttribute::Other(
                 DefaultNla::new(100, vec![0; 65532]),
@@ -1074,6 +1099,7 @@ fn test_invalid_public_variants_are_rejected_before_message_writes() {
             L2tpAttribute::Stats(vec![L2tpStatsAttribute::TxBytes(0); 5461]),
             // Raw variants cannot bypass validation of known types.
             L2tpAttribute::Other(DefaultNla::new(15, vec![0; 1])),
+            L2tpAttribute::Other(DefaultNla::new(16, vec![0; 9])),
             L2tpAttribute::Other(DefaultNla::new(8, b"a:b\0".to_vec())),
             L2tpAttribute::Other(DefaultNla::new(
                 8,
@@ -1106,11 +1132,10 @@ fn test_invalid_public_variants_are_rejected_before_message_writes() {
 }
 
 #[test]
-fn test_direct_attribute_emission_rejects_invalid_variants() {
+fn test_direct_attribute_emission_rejects_invalid_raw_variants() {
     for attribute in [
-        L2tpAttribute::Cookie(vec![0; 3]),
-        L2tpAttribute::PeerCookie(vec![0; 5]),
         L2tpAttribute::Other(DefaultNla::new(15, vec![0; 3])),
+        L2tpAttribute::Other(DefaultNla::new(16, vec![0; 5])),
     ] {
         assert!(attribute.emit(&mut Vec::new()).is_err());
     }

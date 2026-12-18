@@ -11,8 +11,8 @@ use netlink_packet_core::{
 };
 
 use crate::{
-    L2tpIfName, L2tpPeerSessionId, L2tpPeerTunnelId, L2tpSessionId,
-    L2tpTunnelId,
+    L2tpCookie, L2tpIfName, L2tpPeerCookie, L2tpPeerSessionId,
+    L2tpPeerTunnelId, L2tpSessionId, L2tpTunnelId,
 };
 
 const L2TP_ATTR_PW_TYPE: u16 = 1;
@@ -62,10 +62,6 @@ const L2TP_ATTR_RX_ERRORS: u16 = 8;
 const L2TP_ATTR_STATS_PAD: u16 = 9;
 const L2TP_ATTR_RX_COOKIE_DISCARDS: u16 = 10;
 const L2TP_ATTR_RX_INVALID: u16 = 11;
-
-/// A cookie is either absent or 4 or 8 bytes long, see
-/// `L2TP_ATTR_COOKIE` of the kernel.
-const L2TP_COOKIE_MAX_LEN: usize = 8;
 
 /// L2TP control connection over UDP, `L2TP_ENCAPTYPE_UDP` of the kernel.
 /// Exposed through [L2tpEncapType::Udp], the raw value stays private.
@@ -441,11 +437,8 @@ impl From<L2tpDebugFlags> for u32 {
 
 /// An L2TP attribute.
 ///
-/// Public variants allow unchecked construction. Emitting an invalid cookie
-/// or an attribute exceeding the netlink length limit fails emission. Use
-/// [`Self::cookie`] and [`Self::peer_cookie`] to check user input before
-/// constructing these attributes. Interface names are always valid, see
-/// [`L2tpIfName`].
+/// Cookies and interface names are always valid. Public variants must still
+/// be checked for netlink length limits during emission.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum L2tpAttribute {
@@ -473,8 +466,10 @@ pub enum L2tpAttribute {
     /// replies the kernel sends a u8 value of 0 or 1.
     UdpCsum(L2tpUdpCsum),
     VlanId(u16),
-    Cookie(Vec<u8>),
-    PeerCookie(Vec<u8>),
+    /// Local session cookie, `L2TP_ATTR_COOKIE`.
+    Cookie(L2tpCookie),
+    /// Peer session cookie, `L2TP_ATTR_PEER_COOKIE`.
+    PeerCookie(L2tpPeerCookie),
     Debug(L2tpDebugFlags),
     RecvSeq(L2tpRecvSeq),
     SendSeq(L2tpSendSeq),
@@ -507,12 +502,6 @@ pub enum L2tpAttribute {
 impl L2tpAttribute {
     pub(crate) fn validate(&self) -> Result<(), DecodeError> {
         match self {
-            Self::Cookie(value) => {
-                validate_cookie_len(value, "L2TP_ATTR_COOKIE")
-            }
-            Self::PeerCookie(value) => {
-                validate_cookie_len(value, "L2TP_ATTR_PEER_COOKIE")
-            }
             Self::Stats(stats) => {
                 for stat in stats {
                     stat.validate()?;
@@ -536,15 +525,13 @@ impl L2tpAttribute {
     }
 
     /// Create a `L2TP_ATTR_COOKIE` attribute after checking its length.
-    pub fn cookie(value: Vec<u8>) -> Result<Self, DecodeError> {
-        validate_cookie_len(&value, "L2TP_ATTR_COOKIE")?;
-        Ok(Self::Cookie(value))
+    pub fn cookie(value: impl AsRef<[u8]>) -> Result<Self, DecodeError> {
+        Ok(Self::Cookie(L2tpCookie::new(value)?))
     }
 
     /// Create a `L2TP_ATTR_PEER_COOKIE` attribute after checking its length.
-    pub fn peer_cookie(value: Vec<u8>) -> Result<Self, DecodeError> {
-        validate_cookie_len(&value, "L2TP_ATTR_PEER_COOKIE")?;
-        Ok(Self::PeerCookie(value))
+    pub fn peer_cookie(value: impl AsRef<[u8]>) -> Result<Self, DecodeError> {
+        Ok(Self::PeerCookie(L2tpPeerCookie::new(value)?))
     }
 
     /// Create a `L2TP_ATTR_IFNAME` attribute, see [`L2tpIfName::new`].
@@ -628,9 +615,8 @@ impl Nla for L2tpAttribute {
             Self::Ip6Saddr(value) | Self::Ip6Daddr(value) => {
                 append_bytes(out, &value.octets());
             }
-            Self::Cookie(cookie) | Self::PeerCookie(cookie) => {
-                append_bytes(out, cookie);
-            }
+            Self::Cookie(cookie) => append_bytes(out, cookie.as_bytes()),
+            Self::PeerCookie(cookie) => append_bytes(out, cookie.as_bytes()),
             Self::IfName(name) => name.append_to(out),
             Self::Stats(stats) => stats.as_slice().emit_nested(out)?,
             Self::UdpZeroCsum6Tx | Self::UdpZeroCsum6Rx | Self::Pad => (),
@@ -707,13 +693,13 @@ impl<'a> Parseable<NlaBuffer<'a>> for L2tpAttribute {
             L2TP_ATTR_VLAN_ID => Self::VlanId(
                 parse_u16(payload).context("invalid L2TP_ATTR_VLAN_ID")?,
             ),
-            L2TP_ATTR_COOKIE => {
-                Self::Cookie(parse_cookie(payload, "L2TP_ATTR_COOKIE")?)
-            }
-            L2TP_ATTR_PEER_COOKIE => Self::PeerCookie(parse_cookie(
-                payload,
-                "L2TP_ATTR_PEER_COOKIE",
-            )?),
+            L2TP_ATTR_COOKIE => Self::Cookie(
+                L2tpCookie::new(payload).context("invalid L2TP_ATTR_COOKIE")?,
+            ),
+            L2TP_ATTR_PEER_COOKIE => Self::PeerCookie(
+                L2tpPeerCookie::new(payload)
+                    .context("invalid L2TP_ATTR_PEER_COOKIE")?,
+            ),
             L2TP_ATTR_DEBUG => Self::Debug(
                 parse_u32(payload)
                     .context("invalid L2TP_ATTR_DEBUG")?
@@ -937,26 +923,6 @@ fn decode_to_encode(err: DecodeError) -> EncodeError {
         netlink_packet_core::EncodeErrorKind::InvalidValue,
         err.to_string(),
     )
-}
-
-fn parse_cookie(
-    payload: &[u8],
-    attribute: &str,
-) -> Result<Vec<u8>, DecodeError> {
-    validate_cookie_len(payload, attribute)?;
-    Ok(payload.to_vec())
-}
-
-fn validate_cookie_len(
-    payload: &[u8],
-    attribute: &str,
-) -> Result<(), DecodeError> {
-    match payload.len() {
-        0 | 4 | L2TP_COOKIE_MAX_LEN => Ok(()),
-        len => Err(DecodeError::from(format!(
-            "{attribute} has invalid length {len}: must be 0, 4 or 8 bytes"
-        ))),
-    }
 }
 
 fn parse_stats(payload: &[u8]) -> Result<Vec<L2tpStatsAttribute>, DecodeError> {

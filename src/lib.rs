@@ -31,6 +31,7 @@
 //! ```
 
 mod attribute;
+mod cookie;
 mod id;
 mod ifname;
 mod message;
@@ -42,6 +43,7 @@ pub use attribute::{
     L2tpProtoVersion, L2tpPwType, L2tpRecvSeq, L2tpSendSeq, L2tpSeqMode,
     L2tpStatsAttribute, L2tpUdpCsum, L2tpUsingIpsec,
 };
+pub use cookie::{L2tpCookie, L2tpPeerCookie};
 pub use id::{
     L2tpPeerSessionId, L2tpPeerTunnelId, L2tpSessionId, L2tpTunnelId,
 };

@@ -17,10 +17,10 @@ additional kernel environments for capture coverage.
   one byte and unknown values are preserved.
 - [x] Model `L2tpAttribute::Debug(u32)` as `L2tpDebugFlags` for the
   `L2TP_MSG_*` bits, preserving unknown bits for wire compatibility.
-- [ ] Wrap `Cookie(Vec<u8>)` and `PeerCookie(Vec<u8>)` in a validated
-  shared `L2tpCookie` type so invalid lengths cannot be constructed and
-  the two roles cannot be swapped. This is a breaking change for
-  `nl-l2tp`, which currently exposes `Option<Vec<u8>>`.
+- [x] Replace `Cookie(Vec<u8>)` and `PeerCookie(Vec<u8>)` with validated
+  role-specific `L2tpCookie` and `L2tpPeerCookie` types. A shared type
+  could not prevent local and peer cookies from being swapped; these types
+  enforce both the role and the 0, 4, or 8-byte length.
 - [x] Replace the raw `u8` payloads of `UdpCsum`, `RecvSeq`, `SendSeq`,
   `LnsMode`, and `UsingIpsec` with semantic wrapper types. Each type
   preserves noncanonical values through `Other`; `UdpCsum` documents that
@@ -43,10 +43,9 @@ additional kernel environments for capture coverage.
 
 ## Validation policy
 
-- [ ] Decide whether cookie lengths 1 through 7 should stay invalid. The
-  UAPI documents only 0, 4, or 8 bytes, but the kernel policy accepts any
-  length up to 8 and a raw request can create a session that kernel dumps
-  this crate then rejects.
+- [x] Keep cookie lengths 1 through 7 invalid. `L2tpCookie` and
+  `L2tpPeerCookie` accept only the UAPI-documented 0, 4, or 8 bytes even
+  though the kernel policy also accepts other lengths up to 8.
 - [ ] Decide whether `L2tpIfName::parse()` should continue accepting
   unterminated strings for compatibility with earlier crate releases. The
   kernel `NLA_NUL_STRING` policy requires a terminating NUL within
