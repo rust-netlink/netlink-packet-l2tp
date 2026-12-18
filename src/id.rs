@@ -44,7 +44,8 @@ macro_rules! id_type {
 }
 
 id_type! {
-    /// Local L2TP tunnel identifier, `L2TP_ATTR_CONN_ID` of the kernel.
+    /// An L2TP tunnel identifier, used by the local `L2TP_ATTR_CONN_ID`
+    /// attribute and by L2TP socket addresses.
     L2tpTunnelId
 }
 
@@ -62,4 +63,10 @@ id_type! {
     /// Peer L2TP session identifier, `L2TP_ATTR_PEER_SESSION_ID` of the
     /// kernel.
     L2tpPeerSessionId
+}
+
+impl From<L2tpPeerTunnelId> for L2tpTunnelId {
+    fn from(value: L2tpPeerTunnelId) -> Self {
+        Self::new(value.get())
+    }
 }

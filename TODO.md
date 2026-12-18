@@ -34,12 +34,10 @@ additional kernel environments for capture coverage.
 - [x] Make `L2tpMessage::parse_with_param()` reject a generic-netlink
   header version other than 1. Kernel replies always use family version
   1 even though request dispatch itself does not check the version.
-- [ ] Decide whether this crate should also expose
-  `struct sockaddr_l2tpip` and `struct sockaddr_l2tpip6` from the same
-  UAPI header. If added, parse and emit them as packed `zerocopy` structs
-  with explicit native and network byte order. The current netlink
-  attributes contain only `in_addr` and `in6_addr` byte arrays, so they do
-  not need `zerocopy`.
+- [x] Expose `struct sockaddr_l2tpip` and `struct sockaddr_l2tpip6` as
+  `L2tpSockaddrIp` and `L2tpSockaddrIp6`. Private packed `zerocopy`
+  buffers preserve the exact UAPI layout with explicit native and network
+  byte order, while parsing validates the length and address family.
 
 ## Validation policy
 

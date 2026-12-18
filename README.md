@@ -42,6 +42,23 @@ Cookies use the role-specific `L2tpCookie` and `L2tpPeerCookie` types.
 Each accepts only the protocol-defined lengths of 0, 4, or 8 bytes and
 preserves the local and peer roles at compile time.
 
+## L2TP socket addresses
+
+The UAPI socket addresses `struct sockaddr_l2tpip` and
+`struct sockaddr_l2tpip6` are exposed as `L2tpSockaddrIp` and
+`L2tpSockaddrIp6`. They store addresses and `L2tpTunnelId` values as Rust
+types, with `flowinfo` and `scope_id` in host byte order for IPv6.
+
+Both types implement `Emitable`, `Parseable<[u8]>`, and `TryFrom<&[u8]>`.
+Their packed wire encodings use native byte order for the address family,
+scope ID, and connection ID, network byte order for `flowinfo`, and exact
+lengths of 16 and 32 bytes. The unused port field and IPv4 padding are
+ignored when parsing and emitted as zero.
+
+A socket address's `conn_id` carries whichever tunnel ID the bind or connect
+operation needs, so it uses `L2tpTunnelId`; `L2tpPeerTunnelId` converts into
+that type explicitly.
+
 ## Interface names
 
 `L2tpAttribute::IfName` holds an `L2tpIfName`, stored like the kernel's

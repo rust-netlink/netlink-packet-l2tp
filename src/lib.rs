@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+// Work around a rustc false positive in zerocopy-derived packed structs.
+#![allow(uncommon_codepoints)]
+
 //! The `netlink-packet-l2tp` crate is designed to parse and emit generic
 //! netlink packets of the L2TP family. The goal of this crate is saving
 //! crate users from reading the kernel netlink code.
@@ -35,6 +38,7 @@ mod cookie;
 mod id;
 mod ifname;
 mod message;
+mod sockaddr;
 #[cfg(test)]
 mod test;
 
@@ -49,3 +53,4 @@ pub use id::{
 };
 pub use ifname::L2tpIfName;
 pub use message::{L2tpCmd, L2tpMessage};
+pub use sockaddr::{L2tpSockaddrIp, L2tpSockaddrIp6};

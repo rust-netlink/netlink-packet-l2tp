@@ -712,6 +712,10 @@ fn test_id_types_preserve_values_and_attribute_roles() {
     let peer_session_id = L2tpPeerSessionId::from(0x3132_3334);
 
     assert_eq!(u32::from(tunnel_id), 0x0102_0304);
+    assert_eq!(
+        L2tpTunnelId::from(peer_tunnel_id),
+        L2tpTunnelId::new(peer_tunnel_id.get())
+    );
     assert_eq!(tunnel_id.get(), 0x0102_0304);
     assert_eq!(peer_tunnel_id.get(), 0x1112_1314);
     assert_eq!(session_id.get(), 0x2122_2324);
