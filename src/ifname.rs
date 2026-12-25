@@ -6,7 +6,7 @@ use std::{
     str::{FromStr, Utf8Error},
 };
 
-use netlink_packet_core::DecodeError;
+use netlink_packet_core::{DecodeError, EmitWriter};
 
 /// `IFNAMSIZ` of the kernel: the longest interface name plus its NUL.
 const IFNAMSIZ: usize = 16;
@@ -94,7 +94,7 @@ impl L2tpIfName {
         Self::new(c_string(payload))
     }
 
-    pub(crate) fn append_to(&self, out: &mut Vec<u8>) {
+    pub(crate) fn append_to(&self, out: &mut EmitWriter<'_>) {
         let len = self.len();
         out.extend_from_slice(&self.0[..len]);
         out.push(0);

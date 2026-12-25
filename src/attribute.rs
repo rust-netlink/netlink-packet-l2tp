@@ -3,10 +3,10 @@
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use netlink_packet_core::{
-    DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    NLA_TYPE_MASK, Nla, NlaBuffer, NlasIterator, Parseable, append_bytes,
-    append_i32, append_u16, append_u32, append_u64, parse_i32, parse_u8,
-    parse_u16, parse_u32, parse_u64,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError, ErrorContext,
+    Nla, NlaBuffer, NlasIterator, Parseable, append_bytes, append_i32,
+    append_u16, append_u32, append_u64, parse_i32, parse_u8, parse_u16,
+    parse_u32, parse_u64,
 };
 
 use crate::L2tpIfName;
@@ -233,7 +233,7 @@ impl L2tpAttribute {
             Self::Other(attr) => {
                 // A raw attribute using a known type must obey the same
                 // validation as its typed counterpart.
-                let kind = attr.kind() & NLA_TYPE_MASK;
+                let kind = attr.kind_bare();
                 if (1..=L2TP_ATTR_PAD).contains(&kind) {
                     let raw = raw_nla(attr)?;
                     Self::parse(&NlaBuffer::new(&raw)?)
@@ -306,7 +306,7 @@ impl Nla for L2tpAttribute {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         self.validate().map_err(decode_to_encode)?;
         match self {
             Self::Offset(value)
@@ -343,7 +343,7 @@ impl Nla for L2tpAttribute {
                 append_bytes(out, cookie);
             }
             Self::IfName(name) => name.append_to(out),
-            Self::Stats(stats) => stats.as_slice().emit(out)?,
+            Self::Stats(stats) => stats.as_slice().emit_nested(out)?,
             Self::UdpZeroCsum6Tx | Self::UdpZeroCsum6Rx | Self::Pad => (),
             Self::Other(attr) => append_bytes(out, attr.value()),
         }
@@ -354,7 +354,7 @@ impl Nla for L2tpAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for L2tpAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             L2TP_ATTR_PW_TYPE => Self::PwType(
                 parse_u16(payload)
                     .context("invalid L2TP_ATTR_PW_TYPE")?
@@ -500,7 +500,7 @@ pub enum L2tpStatsAttribute {
 impl L2tpStatsAttribute {
     fn validate(&self) -> Result<(), DecodeError> {
         if let Self::Other(attr) = self {
-            let kind = attr.kind() & NLA_TYPE_MASK;
+            let kind = attr.kind_bare();
             if (1..=L2TP_ATTR_RX_INVALID).contains(&kind) {
                 let raw = raw_nla(attr)?;
                 Self::parse(&NlaBuffer::new(&raw)?).context(format!(
@@ -530,7 +530,7 @@ impl Nla for L2tpStatsAttribute {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         self.validate().map_err(decode_to_encode)?;
         match self {
             Self::TxPackets(value)
@@ -553,7 +553,7 @@ impl Nla for L2tpStatsAttribute {
 impl<'a> Parseable<NlaBuffer<'a>> for L2tpStatsAttribute {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             L2TP_ATTR_TX_PACKETS => Self::TxPackets(
                 parse_u64(payload).context("invalid L2TP_ATTR_TX_PACKETS")?,
             ),
