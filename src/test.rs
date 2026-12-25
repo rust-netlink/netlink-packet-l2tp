@@ -6,7 +6,8 @@ use std::{
 };
 
 use netlink_packet_core::{
-    DefaultNla, Emitable, Nla, NlaBuffer, Parseable, ParseableParametrized,
+    DefaultNla, Emitable, NLA_F_NESTED, NLA_F_NET_BYTEORDER, Nla, NlaBuffer,
+    Parseable, ParseableParametrized,
 };
 use netlink_packet_generic::{GenlFamily, GenlHeader};
 use pretty_assertions::assert_eq;
@@ -864,6 +865,45 @@ fn test_flags_and_padding_reject_nonempty_payloads() {
         L2tpStatsAttribute::parse(&NlaBuffer::new(&raw).unwrap()).unwrap(),
         L2tpStatsAttribute::Pad
     );
+}
+
+#[test]
+fn test_attribute_type_flags() {
+    // Dispatch on the bare type while accepting flag bits set by the peer.
+    let stats = emit_nla(30 | NLA_F_NESTED, &emit_nla(1, &42u64.to_ne_bytes()));
+    assert_eq!(
+        L2tpAttribute::parse(&NlaBuffer::new(&stats).unwrap()).unwrap(),
+        L2tpAttribute::Stats(vec![L2tpStatsAttribute::TxPackets(42)])
+    );
+
+    let sport = emit_nla(26 | NLA_F_NET_BYTEORDER, &1701u16.to_ne_bytes());
+    assert_eq!(
+        L2tpAttribute::parse(&NlaBuffer::new(&sport).unwrap()).unwrap(),
+        L2tpAttribute::UdpSport(1701)
+    );
+
+    let stats = emit_nla(2 | NLA_F_NET_BYTEORDER, &42u64.to_ne_bytes());
+    assert_eq!(
+        L2tpStatsAttribute::parse(&NlaBuffer::new(&stats).unwrap()).unwrap(),
+        L2tpStatsAttribute::TxBytes(42)
+    );
+
+    // Unknown raw attributes keep their type flags when emitted.
+    let kind = NLA_F_NESTED | NLA_F_NET_BYTEORDER | 100;
+    let attribute = L2tpAttribute::Other(DefaultNla::new(kind, vec![1, 2, 3]));
+    assert_eq!(Nla::kind(&attribute), kind);
+    assert_eq!(Nla::kind_bare(&attribute), 100);
+    let mut raw = Vec::new();
+    attribute.emit(&mut raw).unwrap();
+    assert_eq!(NlaBuffer::new(&raw).unwrap().kind(), kind);
+
+    // Validation of a raw known type also ignores the flag bits.
+    let kind = NLA_F_NESTED | 8;
+    let attribute =
+        L2tpAttribute::Other(DefaultNla::new(kind, b"eth0\0".to_vec()));
+    let mut raw = Vec::new();
+    attribute.emit(&mut raw).unwrap();
+    assert_eq!(NlaBuffer::new(&raw).unwrap().kind(), kind);
 }
 
 #[test]

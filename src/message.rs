@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 use netlink_packet_core::{
-    DecodeError, Emitable, EncodeError, ErrorContext, NlasIterator, Parseable,
-    ParseableParametrized,
+    DecodeError, EmitWriter, Emitable, EncodeError, ErrorContext, NlasIterator,
+    Parseable, ParseableParametrized,
 };
 use netlink_packet_generic::{GenlFamily, GenlHeader};
 
@@ -89,7 +89,7 @@ impl GenlFamily for L2tpMessage {
         "l2tp"
     }
 
-    fn version(&self) -> u8 {
+    fn outbound_version() -> u8 {
         1
     }
 
@@ -99,8 +99,8 @@ impl GenlFamily for L2tpMessage {
 }
 
 impl Emitable for L2tpMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.attributes.as_slice().emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.attributes.as_slice().emit_nested(out)
     }
 }
 
