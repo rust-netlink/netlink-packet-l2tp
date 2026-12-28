@@ -84,7 +84,7 @@ kernel environments for capture coverage.
 
 ## Kernel capture coverage
 
-- [ ] Add nlmon captures for `L2TP_CMD_TUNNEL_MODIFY`, session modify
+- [x] Add nlmon captures for `L2TP_CMD_TUNNEL_MODIFY`, session modify
   sequence flags, unicast tunnel/session get requests, an IPv4
   IP-encapsulated tunnel, and sessions with nonzero statistics.
 - [ ] Capture `L2TP_ATTR_PAD` and `L2TP_ATTR_STATS_PAD` behavior on a
