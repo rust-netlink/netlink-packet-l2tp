@@ -72,6 +72,7 @@ impl From<u8> for L2tpCmd {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct L2tpMessage {
     pub cmd: L2tpCmd,
     pub attributes: Vec<L2tpAttribute>,
