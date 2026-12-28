@@ -1,89 +1,114 @@
 # Changelog
-## [Unreleased]
+## [1.0.0-rc1] - 2026-12-28
 ### Breaking changes
+- Adopt `netlink-packet-core` 1.0.0 and `netlink-packet-generic`
+  1.0.0-rc3. Emission uses the fallible `EmitWriter` API, parsing uses
+  validated `NlaBuffer` values, and `GenlFamily::version()` is replaced
+  by `GenlFamily::outbound_version()`. (53d6068, 908a4cc, 723babb,
+  2cbd209)
 - Replace raw values for L2TP layer 2 header type, data sequence mode,
   protocol version, debug flags, UDP checksums, sequence numbers, LNS mode,
-  and IPsec status with named Rust types.
+  and IPsec status with named Rust types. (b1f0b32, c992d86, 4cd487e,
+  d829dab, d9533d9)
 - Replace cookie byte vectors with validated `L2tpCookie` and
-  `L2tpPeerCookie` types limited to 0, 4, or 8 bytes.
+  `L2tpPeerCookie` types limited to 0, 4, or 8 bytes. (3a4a7ff)
 - Add distinct tunnel and session identifier newtypes, and expose the
   non-exhaustive `L2tpSockaddrIp` and `L2tpSockaddrIp6` structs. Rename
   `L2tpAttribute::ConnId` / `PeerConnId` to `TunnelId` / `PeerTunnelId` to
-  match the newtypes.
+  match the newtypes. (1d9daf6, 14c9070, 126d3e6, 7a940a1)
 - Reject generic-netlink header versions other than 1 while parsing
-  `L2tpMessage`.
+  `L2tpMessage`. (dae89b9)
 - Mark `L2tpMessage` as non-exhaustive. Use `L2tpMessage::new()` and its
-  public fields to construct it.
+  public fields to construct it. (312280d)
 - Limit `L2tpDebugFlags::all()` to flags defined by the kernel. Unknown
-  bits are still preserved when parsing and emitting.
-- Update `nl-l2tp` to construct the new attribute types before release.
+  bits are still preserved when parsing and emitting. (e85b181)
 
 ### New features
 - Add `Default` implementations for `L2tpCmd`, `L2tpMessage`, and value
-  enums whose kernel zero value is a named variant.
+  enums whose kernel zero value is a named variant. (8df1c65)
+- Add nlmon capture coverage for tunnel and session create, modify, get,
+  and delete operations, statistics, padding attributes, managed tunnels,
+  XFRM-backed sessions, and IPv4/IPv6 encapsulations. (5e8cbcc, 8651d7c,
+  caf41db, 0631171)
+- Add native-endian payload tests and support testing with big-endian
+  targets. (2429ef1, d1a7025)
+- Add an external public API construction test and correct empty
+  interface-name validation test expectations. (72c6e76, 795752e)
+
+### Bug fixes
+- Document the typed API, fallible emission behavior, and validation
+  policy. (f6abcdb, 72b5d78, 1dcf005)
 
 ## [0.4.0] - 2026-10-22
 ### Breaking changes
  - `L2tpAttribute::IfName` holds the new `L2tpIfName` instead of a `String`.
-   No public API uses `String` for interface names any more.
+   No public API uses `String` for interface names any more. (77fab9e)
  - `L2tpAttribute::if_name` takes `impl AsRef<[u8]>` instead of
    `impl Into<String>`. Callers passing a `char`, `Cow<str>`, `Box<str>` or
    `x.into()` can use `L2tpIfName::from_string` or `from_str_ref` instead.
+   (77fab9e)
  - Parsing `L2TP_ATTR_IFNAME` follows the kernel's netlink policy: the
    payload must fit `IFNAMSIZ` (16 bytes) including one trailing NUL, and
    the name is read up to the first NUL, ignoring the rest. 0.3.1 rejected
    payloads with bytes after an embedded NUL but accepted NUL padding of
    any length. Raw `Other` attributes of this type are checked the same
-   way before emission.
+   way before emission. (eecc759)
 
 ### New features
  - `L2tpIfName`, a Linux interface name stored as the kernel's
    `char[IFNAMSIZ]` (`[u8; 16]`). Names need not be valid UTF-8, so
-   interfaces with such names can be represented and parsed.
+   interfaces with such names can be represented and parsed. (77fab9e)
  - `L2tpIfName` is always valid: constructors apply the kernel's checks
    (1 to 15 bytes, and the `dev_valid_name()` rules), so emitting an
-   interface name never panics.
+   interface name never panics. (77fab9e)
  - Conversions: `L2tpIfName::new(impl AsRef<[u8]>)`,
    `from_str_ref(impl AsRef<str>)`, `from_string(impl Into<String>)`,
    `FromStr`, and `TryFrom` for `&str`, `String`, `&String`, `&[u8]`,
-   `Vec<u8>` and `[u8; 16]`.
+   `Vec<u8>` and `[u8; 16]`. (77fab9e)
  - Accessors: `as_bytes()`, `as_array()`, `to_str()`, `to_string_lossy()`,
    `Display` (lossy), `AsRef<[u8]>` and `From<L2tpIfName> for [u8; 16]`.
+   (77fab9e)
 
 ### Bug fixes
  - N/A
 
 ## [0.3.1] - 2026-10-22
-### Behaviour changes
+### Breaking changes
  - Emitting an invalid attribute now panics instead of producing a message
    the kernel would reject. This covers invalid interface names (see below),
    cookies that are not 0, 4 or 8 bytes long, attributes
    too long for the 16-bit netlink length field, and known attribute types
    passed through `Other` with an invalid payload. Use the checked
    constructors `L2tpAttribute::if_name`, `cookie` and `peer_cookie` for
-   user input.
+   user input. (eb5aed9, b6866c5, e0798c0)
  - `L2tpMessage::emit` checks every attribute and the output buffer size
    before writing anything, so a panic leaves the buffer untouched.
+   (eb5aed9)
 
  - Interface names follow the kernel's `dev_valid_name()` rules in
    `L2tpAttribute::if_name`, emission and parsing: 1 to 15 bytes, not `.` or
    `..`, and no NUL, `/`, `:` or whitespace bytes. Whitespace includes byte
    0xa0, as the kernel's `isspace()` does, which rules out characters such
    as `à`. Empty names were accepted in 0.3.0 and are now rejected.
+   (e0798c0)
+
+### New features
+ - N/A
 
 ### Bug fixes
- - NUL padding after an interface name is accepted when parsing.
+ - NUL padding after an interface name is accepted when parsing. (b6866c5)
  - Parsing rejects nonempty payloads on flag and padding attributes.
+   (eb5aed9)
  - Parsing an unchecked attribute buffer with a malformed header returns an
-   error instead of panicking.
+   error instead of panicking. (eb5aed9)
  - Attribute lengths are checked before the 16-bit length field could
-   silently truncate them.
+   silently truncate them. (eb5aed9)
  - Errors for invalid raw attributes name the offending attribute type.
+   (b6866c5)
  - Each attribute is validated once per emission instead of repeatedly.
-
-### Documentation
+   (b6866c5)
  - Document the validation rules and the remaining panicking APIs in the
-   README.
+   README. (eb5aed9, e0798c0)
 
 ## [0.3.0] - 2026-10-21
 First release from https://github.com/rust-netlink/netlink-packet-l2tp, a
@@ -95,37 +120,39 @@ rewrite of the crate. Changes below are relative to the published 0.2.0.
    `L2TP_GENL_MCGROUP`, `L2TP_CMD_*`, `L2TP_ATTR_*`, `L2TP_PWTYPE_*`,
    `L2TP_L2SPECTYPE_*`, `L2TP_ENCAPTYPE_*`, `L2TP_COOKIE_MAX_LEN` and
    `L2TP_IFNAME_MAX_LEN`). Use the enums and their `From` conversions
-   instead.
+   instead. (61b5fde)
  - `L2tpStatsAttr` is renamed to `L2tpStatsAttribute`, and its `StatsPad`
-   variant to `Pad`.
+   variant to `Pad`. (61b5fde)
  - `L2tpL2SpecType` is removed; `L2tpAttribute::L2SpecType` holds a `u8`.
+   (61b5fde)
  - `L2tpAttribute::UdpCsum`, `RecvSeq`, `SendSeq`, `LnsMode` and
    `UsingIpsec` hold a `u8` instead of a `bool`, so values other than 0 and
-   1 survive a parse/emit round trip.
- - `L2tpAttribute::Fd` holds an `i32` instead of `RawFd`.
+   1 survive a parse/emit round trip. (61b5fde)
+ - `L2tpAttribute::Fd` holds an `i32` instead of `RawFd`. (61b5fde)
  - The per-command constructors `L2tpMessage::tunnel_create`,
    `session_get` and so on are replaced by `L2tpMessage::new(cmd)`.
- - Edition 2024 with a minimum supported Rust version of 1.89.
+   (61b5fde)
+ - Edition 2024 with a minimum supported Rust version of 1.89. (61b5fde)
  - Depends on `netlink-packet-core` 0.9 and `netlink-packet-generic` 0.5
    instead of 0.8 and 0.4; the `libc` and `log` dependencies are dropped.
+   (61b5fde)
 
 ### New features
- - `L2tpMessage::new(cmd)` creates a message without attributes.
+ - `L2tpMessage::new(cmd)` creates a message without attributes. (61b5fde)
 
 ### Bug fixes
  - `L2TP_ATTR_STATS` is emitted without `NLA_F_NESTED`, matching the
    kernel, which builds this attribute with `nla_nest_start_noflag()`.
+   (61b5fde)
  - `L2TP_ATTR_FD` is encoded as a 32-bit two's complement integer: emitting
    a negative value no longer panics, and parsing a value above `i32::MAX`
-   no longer fails.
+   no longer fails. (61b5fde)
  - docs: clarify UDP checksum and FD attribute semantics. (29ef892)
  - validate L2TP interface name length. (2a204d3)
  - validate L2TP cookie lengths. (ba969f5)
  - Enable GitHub CI. (2d876f5)
-
-### Documentation
  - README and crate docs include a usage example and point to the `nl-l2tp`
-   crate for talking to the kernel.
+   crate for talking to the kernel. (61b5fde)
 
 ## [0.2.0] - 2026-03-28
 Published from https://github.com/menhera-org/netlink-packet-l2tp; these
@@ -134,9 +161,10 @@ changes are not part of this repository's history.
 ### Breaking changes
  - `L2tpAttribute::DataSeq` holds a `u16` instead of a `u8` and is encoded
    as a 16-bit value. (Reverted in 0.3.0: the kernel policy is `NLA_U8`.)
+   (f0df85f)
  - `L2tpAttribute::Fd` holds a `RawFd` instead of a `u32`. Emitting a
    negative descriptor panics, and parsing a value above `i32::MAX` returns
-   an error.
+   an error. (32c9a79)
 
 ### New features
  - N/A
@@ -144,34 +172,40 @@ changes are not part of this repository's history.
 ### Bug fixes
  - Cookies must be 0, 4 or 8 bytes long, both in `L2tpAttribute::cookie` and
    `peer_cookie` and when parsing. Previously any length up to 8 bytes was
-   accepted.
+   accepted. (f0df85f)
  - Parsing `L2TP_ATTR_RECV_TIMEOUT` only accepts the 8-byte `u64` payload
    the kernel sends. A 4-byte payload is now an error instead of being
-   widened.
+   widened. (f0df85f)
 
 ## [0.1.0] - 2026-03-28
 Initial release, published from
 https://github.com/menhera-org/netlink-packet-l2tp; not part of this
 repository's history.
 
+### Breaking changes
+ - N/A
+
 ### New features
  - `L2tpMessage`, the payload of the `l2tp` generic netlink family
    (version 1), implementing `GenlFamily`, `Emitable` and
    `ParseableParametrized<[u8], GenlHeader>`, with one constructor per
-   command (`tunnel_create`, `session_get`, ...).
+   command (`tunnel_create`, `session_get`, ...). (bb26fc5, 45219e5)
  - `L2tpCmd` covering every `L2TP_CMD_*` command, with `Other(u8)` for
-   unknown values.
+   unknown values. (bb26fc5)
  - `L2tpAttribute` covering every `L2TP_ATTR_*` attribute, with
    `Other(DefaultNla)` for unknown types. Boolean attributes such as
-   `UdpCsum`, `RecvSeq` and `LnsMode` use `bool`.
- - `L2tpStatsAttr` for the nested `L2TP_ATTR_STATS` counters.
+   `UdpCsum`, `RecvSeq` and `LnsMode` use `bool`. (bb26fc5, 496e069)
+ - `L2tpStatsAttr` for the nested `L2TP_ATTR_STATS` counters. (bb26fc5)
  - `L2tpPwType`, `L2tpEncapType` and `L2tpL2SpecType` enums, each with an
-   `Other` variant for unknown values.
+   `Other` variant for unknown values. (bb26fc5)
  - Checked constructors `L2tpAttribute::if_name`, `cookie` and
    `peer_cookie`, rejecting interface names over 15 bytes and cookies over
-   8 bytes. Parsing applies the same limits.
+   8 bytes. Parsing applies the same limits. (45219e5)
  - Public constants for the family name, version, multicast group, and all
    `L2TP_CMD_*`, `L2TP_ATTR_*`, `L2TP_PWTYPE_*`, `L2TP_L2SPECTYPE_*` and
-   `L2TP_ENCAPTYPE_*` values.
+   `L2TP_ENCAPTYPE_*` values. (bb26fc5, 45219e5)
  - `L2TP_ATTR_RECV_TIMEOUT` parsing accepts both 4-byte and 8-byte
-   payloads.
+   payloads. (bb26fc5)
+
+### Bug fixes
+ - N/A
