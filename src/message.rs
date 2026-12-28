@@ -22,9 +22,10 @@ const L2TP_CMD_SESSION_DELETE: u8 = 6;
 const L2TP_CMD_SESSION_MODIFY: u8 = 7;
 const L2TP_CMD_SESSION_GET: u8 = 8;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum L2tpCmd {
+    #[default]
     Noop,
     TunnelCreate,
     TunnelDelete,
@@ -71,7 +72,7 @@ impl From<u8> for L2tpCmd {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct L2tpMessage {
     pub cmd: L2tpCmd,

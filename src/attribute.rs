@@ -95,9 +95,10 @@ const L2TP_MSG_DATA: u32 = 1 << 3;
 
 /// Pseudowire type of a session, see `L2TP_ATTR_PW_TYPE` and
 /// `enum l2tp_pwtype` of the kernel.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum L2tpPwType {
+    #[default]
     None,
     /// Ethernet pseudowire with VLAN.
     EthVlan,
@@ -139,10 +140,11 @@ impl From<L2tpPwType> for u16 {
 
 /// Encapsulation type of a tunnel, see `L2TP_ATTR_ENCAP_TYPE` of the
 /// kernel.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum L2tpEncapType {
     /// L2TP control connection over UDP.
+    #[default]
     Udp,
     /// L2TP control connection over IP without UDP.
     Ip,
@@ -171,10 +173,11 @@ impl From<L2tpEncapType> for u16 {
 
 /// Layer 2 specific header type of a session, see `L2TP_ATTR_L2SPEC_TYPE`
 /// and `enum l2tp_l2spec_type` of the kernel.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum L2tpL2SpecType {
     /// No layer 2 specific header.
+    #[default]
     None,
     /// Default four-byte layer 2 specific header.
     Default,
@@ -207,10 +210,11 @@ impl From<L2tpL2SpecType> for u8 {
 ///
 /// The UAPI documents this attribute as a `u16`, but the kernel netlink
 /// policy requires an `NLA_U8` payload.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum L2tpSeqMode {
     /// No sequence numbers.
+    #[default]
     None,
     /// Sequence numbers for IP packets only.
     Ip,

@@ -16,6 +16,10 @@
   bits are still preserved when parsing and emitting.
 - Update `nl-l2tp` to construct the new attribute types before release.
 
+### New features
+- Add `Default` implementations for `L2tpCmd`, `L2tpMessage`, and value
+  enums whose kernel zero value is a named variant.
+
 ## [0.4.0] - 2026-10-22
 ### Breaking changes
  - `L2tpAttribute::IfName` holds the new `L2tpIfName` instead of a `String`.

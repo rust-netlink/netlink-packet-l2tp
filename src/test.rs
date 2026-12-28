@@ -960,6 +960,24 @@ fn test_family_name() {
 }
 
 #[test]
+fn test_default_values_match_kernel_zero_values() {
+    assert_eq!(L2tpPwType::default(), L2tpPwType::None);
+    assert_eq!(u16::from(L2tpPwType::default()), 0);
+    assert_eq!(L2tpEncapType::default(), L2tpEncapType::Udp);
+    assert_eq!(u16::from(L2tpEncapType::default()), 0);
+    assert_eq!(L2tpL2SpecType::default(), L2tpL2SpecType::None);
+    assert_eq!(u8::from(L2tpL2SpecType::default()), 0);
+    assert_eq!(L2tpSeqMode::default(), L2tpSeqMode::None);
+    assert_eq!(u8::from(L2tpSeqMode::default()), 0);
+    assert_eq!(L2tpLnsMode::default(), L2tpLnsMode::Lac);
+    assert_eq!(L2tpUdpCsum::default(), L2tpUdpCsum::Disabled);
+    assert!(L2tpDebugFlags::default().is_empty());
+
+    assert_eq!(L2tpCmd::default(), L2tpCmd::Noop);
+    assert_eq!(L2tpMessage::default(), L2tpMessage::new(L2tpCmd::Noop));
+}
+
+#[test]
 fn test_rejects_unsupported_generic_netlink_versions() {
     for version in [0, 2, u8::MAX] {
         let header = GenlHeader {
