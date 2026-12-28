@@ -87,7 +87,7 @@ kernel environments for capture coverage.
 - [x] Add nlmon captures for `L2TP_CMD_TUNNEL_MODIFY`, session modify
   sequence flags, unicast tunnel/session get requests, an IPv4
   IP-encapsulated tunnel, and sessions with nonzero statistics.
-- [ ] Capture `L2TP_ATTR_PAD` and `L2TP_ATTR_STATS_PAD` behavior on a
+- [x] Capture `L2TP_ATTR_PAD` and `L2TP_ATTR_STATS_PAD` behavior on a
   32-bit kernel, where `nla_put_64bit()` may insert alignment attributes
   before `RECV_TIMEOUT` and nested statistics.
 - [x] Add captures for a managed tunnel using `L2TP_ATTR_FD` and an XFRM
