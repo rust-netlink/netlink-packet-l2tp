@@ -6,8 +6,8 @@
   and IPsec status with named Rust types.
 - Replace cookie byte vectors with validated `L2tpCookie` and
   `L2tpPeerCookie` types limited to 0, 4, or 8 bytes.
-- Add distinct tunnel and session identifier newtypes, and expose
-  `L2tpSockaddrIp` and `L2tpSockaddrIp6`.
+- Add distinct tunnel and session identifier newtypes, and expose the
+  non-exhaustive `L2tpSockaddrIp` and `L2tpSockaddrIp6` structs.
 - Reject generic-netlink header versions other than 1 while parsing
   `L2tpMessage`.
 - Mark `L2tpMessage` as non-exhaustive. Use `L2tpMessage::new()` and its

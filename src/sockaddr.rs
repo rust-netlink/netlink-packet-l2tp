@@ -48,6 +48,7 @@ struct SockaddrL2tpIp6Buffer {
 /// this Rust type, and the unused port field and padding are emitted as
 /// zero and ignored when parsing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct L2tpSockaddrIp {
     /// IPv4 tunnel address, emitted as network-order octets.
     pub addr: Ipv4Addr,
@@ -72,6 +73,7 @@ impl L2tpSockaddrIp {
 /// order, matching the kernel UAPI. The unused port field is emitted as
 /// zero and ignored when parsing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct L2tpSockaddrIp6 {
     /// IPv6 tunnel address, emitted as network-order octets.
     pub addr: Ipv6Addr,
