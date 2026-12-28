@@ -1,9 +1,10 @@
 # TODO
 
 Open decisions found while cross-checking the crate against
-`include/uapi/linux/l2tp.h` and `net/l2tp/l2tp_netlink.c`. These items
-change the public API, require a compatibility policy choice, or need
-additional kernel environments for capture coverage.
+`include/uapi/linux/l2tp.h` and `net/l2tp/l2tp_netlink.c` and while
+aligning the public API with `netlink-packet-route`. These items change
+the public API, require a compatibility policy choice, or need additional
+kernel environments for capture coverage.
 
 ## Public API design
 
@@ -35,9 +36,32 @@ additional kernel environments for capture coverage.
   header version other than 1. Kernel replies always use family version
   1 even though request dispatch itself does not check the version.
 - [x] Expose `struct sockaddr_l2tpip` and `struct sockaddr_l2tpip6` as
-  `L2tpSockaddrIp` and `L2tpSockaddrIp6`. Private packed `zerocopy`
-  buffers preserve the exact UAPI layout with explicit native and network
-  byte order, while parsing validates the length and address family.
+  non-exhaustive `L2tpSockaddrIp` and `L2tpSockaddrIp6`. Private packed
+  `zerocopy` buffers preserve the exact UAPI layout with explicit native
+  and network byte order, while parsing validates the length and address
+  family.
+- [x] Mark `L2tpMessage` as non-exhaustive and construct it through
+  `L2tpMessage::new()` plus its public fields.
+- [x] Limit `L2tpDebugFlags::all()` to named kernel flags while preserving
+  unknown bits through `from_bits_retain()`.
+
+## API alignment decisions
+
+- [ ] Decide whether emission-validation constructors (`L2tpIfName::new`,
+  `L2tpCookie::new`, `L2tpPeerCookie::new`, and the `L2tpAttribute`
+  convenience constructors) should return `EncodeError` like
+  `netlink-packet-route`'s `LinkPhysId::new`, or keep returning
+  `DecodeError` like `WireguardIfName::new`.
+- [ ] Decide whether to rename `L2tpAttribute::ConnId` / `PeerConnId` to
+  `TunnelId` / `PeerTunnelId` to match `L2tpTunnelId` /
+  `L2tpPeerTunnelId`, or rename the newtypes to match the existing
+  attribute names.
+- [ ] Decide whether known attribute types supplied through
+  `Other(DefaultNla)` should reject noncanonical NLA flag bits.
+  `netlink-packet-wireguard` rejects them while `netlink-packet-route`
+  preserves the raw flags.
+- [ ] Decide whether to add `Default` implementations for value enums and
+  `L2tpMessage` to match `netlink-packet-route` conventions.
 
 ## Downstream integration
 
