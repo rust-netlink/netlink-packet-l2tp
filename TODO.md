@@ -44,6 +44,10 @@ kernel environments for capture coverage.
   `L2tpMessage::new()` plus its public fields.
 - [x] Limit `L2tpDebugFlags::all()` to named kernel flags while preserving
   unknown bits through `from_bits_retain()`.
+- [x] Add `Default` implementations for `L2tpCmd`, `L2tpMessage`, and value
+  enums whose kernel zero value is a named variant.
+- [x] Add an external-crate public API integration test covering the
+  constructors and exported types.
 
 ## API alignment decisions
 
@@ -56,12 +60,9 @@ kernel environments for capture coverage.
   `TunnelId` / `PeerTunnelId` to match `L2tpTunnelId` /
   `L2tpPeerTunnelId`, or rename the newtypes to match the existing
   attribute names.
-- [ ] Decide whether known attribute types supplied through
-  `Other(DefaultNla)` should reject noncanonical NLA flag bits.
-  `netlink-packet-wireguard` rejects them while `netlink-packet-route`
-  preserves the raw flags.
-- [ ] Decide whether to add `Default` implementations for value enums and
-  `L2tpMessage` to match `netlink-packet-route` conventions.
+- [x] Preserve raw NLA flag bits on known attribute types supplied through
+  `Other(DefaultNla)`, matching `netlink-packet-route`. Matching and
+  validation use `kind_bare()` while emission keeps the original flags.
 
 ## Downstream integration
 
@@ -73,13 +74,14 @@ kernel environments for capture coverage.
 - [x] Keep cookie lengths 1 through 7 invalid. `L2tpCookie` and
   `L2tpPeerCookie` accept only the UAPI-documented 0, 4, or 8 bytes even
   though the kernel policy also accepts other lengths up to 8.
-- [ ] Decide whether `L2tpIfName::parse()` should continue accepting
-  unterminated strings for compatibility with earlier crate releases. The
-  kernel `NLA_NUL_STRING` policy requires a terminating NUL within
-  `IFNAMSIZ`.
-- [ ] Decide whether this low-level packet crate should enforce
-  command-specific required attributes, duplicate attributes, or
-  combinations such as IPv4 versus IPv6 source and destination pairs.
+- [x] Keep accepting unterminated `L2tpIfName` payloads shorter than
+  `IFNAMSIZ`, matching `netlink-packet-core::parse_string` and
+  `netlink-packet-route`. The kernel `NLA_NUL_STRING` policy requires a
+  terminating NUL, but rejecting these payloads would break earlier crate
+  releases and other userspace producers.
+- [x] Do not enforce command-specific required attributes, duplicate
+  attributes, or attribute combinations such as IPv4 versus IPv6 source
+  and destination pairs in this low-level packet crate.
 
 ## Kernel capture coverage
 

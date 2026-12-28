@@ -86,7 +86,8 @@ whose length is neither 0, 4, nor 8 bytes. The distinct cookie types keep
 local and peer cookies from being swapped accidentally.
 
 Known types supplied through `Other` are still checked during emission, which
-returns `EncodeError` for invalid input.
+returns `EncodeError` for invalid input. Their raw NLA flag bits are preserved
+when emitting, matching `netlink-packet-route`.
 Attributes must fit the 16-bit netlink length field, including their four-byte
 header; statistics containers must also fit after accounting for the alignment
 of their children. Oversized attributes fail emission rather than truncating
