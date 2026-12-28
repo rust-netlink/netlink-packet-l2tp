@@ -86,8 +86,8 @@ fn test_parse_tunnel_dump_reply() {
             cmd: L2tpCmd::TunnelGet,
             attributes: vec![
                 L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
-                L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
-                L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(2000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(1000)),
+                L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(2000)),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::EncapType(L2tpEncapType::Udp),
                 L2tpAttribute::Stats(zero_stats()),
@@ -135,8 +135,8 @@ fn test_parse_tunnel_dump_reply_udp_csum() {
             cmd: L2tpCmd::TunnelGet,
             attributes: vec![
                 L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
-                L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
-                L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(2000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(1000)),
+                L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(2000)),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::EncapType(L2tpEncapType::Udp),
                 L2tpAttribute::Stats(zero_stats()),
@@ -186,8 +186,8 @@ fn test_parse_tunnel_dump_reply_ipv6_udp_zero_csum() {
             cmd: L2tpCmd::TunnelGet,
             attributes: vec![
                 L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
-                L2tpAttribute::ConnId(L2tpTunnelId::new(3000)),
-                L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(4000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(3000)),
+                L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(4000)),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::EncapType(L2tpEncapType::Udp),
                 L2tpAttribute::Stats(zero_stats()),
@@ -239,8 +239,8 @@ fn test_parse_tunnel_dump_reply_ipv6_ip_encap() {
             cmd: L2tpCmd::TunnelGet,
             attributes: vec![
                 L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
-                L2tpAttribute::ConnId(L2tpTunnelId::new(5000)),
-                L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(6000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(5000)),
+                L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(6000)),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::EncapType(L2tpEncapType::Ip),
                 L2tpAttribute::Stats(zero_stats()),
@@ -287,9 +287,9 @@ fn test_parse_session_dump_reply() {
         &L2tpMessage {
             cmd: L2tpCmd::SessionGet,
             attributes: vec![
-                L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(1000)),
                 L2tpAttribute::SessionId(L2tpSessionId::new(5)),
-                L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(2000)),
+                L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(2000)),
                 L2tpAttribute::PeerSessionId(L2tpPeerSessionId::new(6)),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
@@ -337,9 +337,9 @@ fn test_parse_session_dump_reply_cookies() {
         &L2tpMessage {
             cmd: L2tpCmd::SessionGet,
             attributes: vec![
-                L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(1000)),
                 L2tpAttribute::SessionId(L2tpSessionId::new(5)),
-                L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(2000)),
+                L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(2000)),
                 L2tpAttribute::PeerSessionId(L2tpPeerSessionId::new(6)),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
@@ -449,9 +449,9 @@ fn test_parse_session_dump_reply_ipv6() {
         &L2tpMessage {
             cmd: L2tpCmd::SessionGet,
             attributes: vec![
-                L2tpAttribute::ConnId(L2tpTunnelId::new(3000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(3000)),
                 L2tpAttribute::SessionId(L2tpSessionId::new(7)),
-                L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(4000)),
+                L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(4000)),
                 L2tpAttribute::PeerSessionId(L2tpPeerSessionId::new(8)),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
@@ -507,8 +507,8 @@ fn test_parse_tunnel_create_request() {
         &L2tpMessage {
             cmd: L2tpCmd::TunnelCreate,
             attributes: vec![
-                L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
-                L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(2000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(1000)),
+                L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(2000)),
                 L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
                 L2tpAttribute::EncapType(L2tpEncapType::Udp),
                 L2tpAttribute::IpSaddr(Ipv4Addr::new(127, 0, 0, 1)),
@@ -540,8 +540,8 @@ fn test_parse_session_create_request() {
         &L2tpMessage {
             cmd: L2tpCmd::SessionCreate,
             attributes: vec![
-                L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
-                L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(0)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(1000)),
+                L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(0)),
                 L2tpAttribute::SessionId(L2tpSessionId::new(5)),
                 L2tpAttribute::PeerSessionId(L2tpPeerSessionId::new(6)),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
@@ -570,7 +570,7 @@ fn test_parse_session_modify_recv_timeout_request() {
         &L2tpMessage {
             cmd: L2tpCmd::SessionModify,
             attributes: vec![
-                L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(1000)),
                 L2tpAttribute::SessionId(L2tpSessionId::new(5)),
                 L2tpAttribute::RecvTimeout(250),
             ],
@@ -730,8 +730,8 @@ fn test_id_types_preserve_values_and_attribute_roles() {
     assert_eq!(tunnel_id.to_string(), "16909060");
 
     let attributes = [
-        (9, L2tpAttribute::ConnId(tunnel_id)),
-        (10, L2tpAttribute::PeerConnId(peer_tunnel_id)),
+        (9, L2tpAttribute::TunnelId(tunnel_id)),
+        (10, L2tpAttribute::PeerTunnelId(peer_tunnel_id)),
         (11, L2tpAttribute::SessionId(session_id)),
         (12, L2tpAttribute::PeerSessionId(peer_session_id)),
     ];
@@ -797,7 +797,7 @@ fn test_native_endian_attribute_payloads() {
             vec![3],
         ),
         (
-            L2tpAttribute::ConnId(L2tpTunnelId::new(0x0102_0304)),
+            L2tpAttribute::TunnelId(L2tpTunnelId::new(0x0102_0304)),
             9,
             0x0102_0304u32.to_ne_bytes().to_vec(),
         ),
@@ -879,9 +879,9 @@ fn test_parse_session_dump_reply_recv_timeout() {
         &L2tpMessage {
             cmd: L2tpCmd::SessionGet,
             attributes: vec![
-                L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(1000)),
                 L2tpAttribute::SessionId(L2tpSessionId::new(5)),
-                L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(2000)),
+                L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(2000)),
                 L2tpAttribute::PeerSessionId(L2tpPeerSessionId::new(6)),
                 L2tpAttribute::Debug(L2tpDebugFlags::empty()),
                 L2tpAttribute::PwType(L2tpPwType::Eth),
@@ -929,7 +929,7 @@ fn test_parse_session_delete_request() {
         &L2tpMessage {
             cmd: L2tpCmd::SessionDelete,
             attributes: vec![
-                L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(1000)),
                 L2tpAttribute::SessionId(L2tpSessionId::new(5)),
             ],
         },
@@ -948,7 +948,7 @@ fn test_parse_tunnel_delete_request() {
         &raw,
         &L2tpMessage {
             cmd: L2tpCmd::TunnelDelete,
-            attributes: vec![L2tpAttribute::ConnId(L2tpTunnelId::new(1000))],
+            attributes: vec![L2tpAttribute::TunnelId(L2tpTunnelId::new(1000))],
         },
     );
 }
@@ -1171,7 +1171,7 @@ fn test_invalid_public_variants_are_rejected_before_message_writes() {
         let message = L2tpMessage {
             cmd: L2tpCmd::SessionCreate,
             attributes: vec![
-                L2tpAttribute::ConnId(L2tpTunnelId::new(1)),
+                L2tpAttribute::TunnelId(L2tpTunnelId::new(1)),
                 attribute,
             ],
         };

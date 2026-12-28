@@ -456,9 +456,9 @@ pub enum L2tpAttribute {
     ProtoVersion(L2tpProtoVersion),
     IfName(L2tpIfName),
     /// Local tunnel ID, `L2TP_ATTR_CONN_ID`.
-    ConnId(L2tpTunnelId),
+    TunnelId(L2tpTunnelId),
     /// Peer tunnel ID, `L2TP_ATTR_PEER_CONN_ID`.
-    PeerConnId(L2tpPeerTunnelId),
+    PeerTunnelId(L2tpPeerTunnelId),
     /// Local session ID, `L2TP_ATTR_SESSION_ID`.
     SessionId(L2tpSessionId),
     /// Peer session ID, `L2TP_ATTR_PEER_SESSION_ID`.
@@ -556,8 +556,8 @@ impl Nla for L2tpAttribute {
             Self::L2SpecLen(_) => L2TP_ATTR_L2SPEC_LEN,
             Self::ProtoVersion(_) => L2TP_ATTR_PROTO_VERSION,
             Self::IfName(_) => L2TP_ATTR_IFNAME,
-            Self::ConnId(_) => L2TP_ATTR_CONN_ID,
-            Self::PeerConnId(_) => L2TP_ATTR_PEER_CONN_ID,
+            Self::TunnelId(_) => L2TP_ATTR_CONN_ID,
+            Self::PeerTunnelId(_) => L2TP_ATTR_PEER_CONN_ID,
             Self::SessionId(_) => L2TP_ATTR_SESSION_ID,
             Self::PeerSessionId(_) => L2TP_ATTR_PEER_SESSION_ID,
             Self::UdpCsum(_) => L2TP_ATTR_UDP_CSUM,
@@ -607,8 +607,8 @@ impl Nla for L2tpAttribute {
             Self::SendSeq(value) => out.push((*value).into()),
             Self::LnsMode(value) => out.push((*value).into()),
             Self::UsingIpsec(value) => out.push((*value).into()),
-            Self::ConnId(value) => append_u32(out, value.get()),
-            Self::PeerConnId(value) => append_u32(out, value.get()),
+            Self::TunnelId(value) => append_u32(out, value.get()),
+            Self::PeerTunnelId(value) => append_u32(out, value.get()),
             Self::SessionId(value) => append_u32(out, value.get()),
             Self::PeerSessionId(value) => append_u32(out, value.get()),
             Self::Debug(value) => append_u32(out, value.bits()),
@@ -670,12 +670,12 @@ impl<'a> Parseable<NlaBuffer<'a>> for L2tpAttribute {
                 L2tpIfName::parse(payload)
                     .context("invalid L2TP_ATTR_IFNAME")?,
             ),
-            L2TP_ATTR_CONN_ID => Self::ConnId(
+            L2TP_ATTR_CONN_ID => Self::TunnelId(
                 parse_u32(payload)
                     .context("invalid L2TP_ATTR_CONN_ID")?
                     .into(),
             ),
-            L2TP_ATTR_PEER_CONN_ID => Self::PeerConnId(
+            L2TP_ATTR_PEER_CONN_ID => Self::PeerTunnelId(
                 parse_u32(payload)
                     .context("invalid L2TP_ATTR_PEER_CONN_ID")?
                     .into(),

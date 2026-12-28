@@ -24,8 +24,8 @@
 //!
 //! let mut message = L2tpMessage::new(L2tpCmd::TunnelCreate);
 //! message.attributes = vec![
-//!     L2tpAttribute::ConnId(L2tpTunnelId::new(1000)),
-//!     L2tpAttribute::PeerConnId(L2tpPeerTunnelId::new(2000)),
+//!     L2tpAttribute::TunnelId(L2tpTunnelId::new(1000)),
+//!     L2tpAttribute::PeerTunnelId(L2tpPeerTunnelId::new(2000)),
 //!     L2tpAttribute::ProtoVersion(L2tpProtoVersion::V3),
 //!     L2tpAttribute::EncapType(L2tpEncapType::Udp),
 //! ];

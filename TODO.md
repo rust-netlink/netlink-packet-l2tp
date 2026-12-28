@@ -51,15 +51,14 @@ kernel environments for capture coverage.
 
 ## API alignment decisions
 
-- [ ] Decide whether emission-validation constructors (`L2tpIfName::new`,
-  `L2tpCookie::new`, `L2tpPeerCookie::new`, and the `L2tpAttribute`
-  convenience constructors) should return `EncodeError` like
-  `netlink-packet-route`'s `LinkPhysId::new`, or keep returning
-  `DecodeError` like `WireguardIfName::new`.
-- [ ] Decide whether to rename `L2tpAttribute::ConnId` / `PeerConnId` to
-  `TunnelId` / `PeerTunnelId` to match `L2tpTunnelId` /
-  `L2tpPeerTunnelId`, or rename the newtypes to match the existing
-  attribute names.
+- [x] Keep returning `DecodeError` from emission-validation constructors
+  (`L2tpIfName::new`, `L2tpCookie::new`, `L2tpPeerCookie::new`, and the
+  `L2tpAttribute` convenience constructors), matching
+  `WireguardIfName::new`. Emission still reports invalid values as
+  `EncodeError`.
+- [x] Rename `L2tpAttribute::ConnId` / `PeerConnId` to
+  `L2tpAttribute::TunnelId` / `PeerTunnelId` to match
+  `L2tpTunnelId` / `L2tpPeerTunnelId`.
 - [x] Preserve raw NLA flag bits on known attribute types supplied through
   `Other(DefaultNla)`, matching `netlink-packet-route`. Matching and
   validation use `kind_bare()` while emission keeps the original flags.
