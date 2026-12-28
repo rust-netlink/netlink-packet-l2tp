@@ -90,7 +90,7 @@ kernel environments for capture coverage.
 - [ ] Capture `L2TP_ATTR_PAD` and `L2TP_ATTR_STATS_PAD` behavior on a
   32-bit kernel, where `nla_put_64bit()` may insert alignment attributes
   before `RECV_TIMEOUT` and nested statistics.
-- [ ] Add captures for a managed tunnel using `L2TP_ATTR_FD` and an XFRM
+- [x] Add captures for a managed tunnel using `L2TP_ATTR_FD` and an XFRM
   backed session using `L2TP_ATTR_USING_IPSEC`. Neither is exposed by
   current `iproute2`, so generating them requires raw netlink requests.
 - [ ] Run the portable test suite under QEMU on a big-endian target. The
