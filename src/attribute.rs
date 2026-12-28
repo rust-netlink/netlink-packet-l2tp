@@ -408,6 +408,8 @@ bitflags! {
     /// `L2TP_ATTR_DEBUG` and `enum l2tp_debug_flags` of the kernel.
     ///
     /// Unknown bits are preserved when parsing and emission.
+    ///
+    /// `all()` contains only the debug flags defined by the kernel.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     #[non_exhaustive]
     pub struct L2tpDebugFlags: u32 {
@@ -419,7 +421,6 @@ bitflags! {
         const Seq = L2TP_MSG_SEQ;
         /// Data packet messages.
         const Data = L2TP_MSG_DATA;
-        const _ = !0;
     }
 }
 

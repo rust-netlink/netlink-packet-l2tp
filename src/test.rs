@@ -626,6 +626,13 @@ fn test_seq_mode_mappings_and_unknown_round_trip() {
 
 #[test]
 fn test_debug_flags_preserve_known_and_unknown_bits() {
+    assert_eq!(
+        L2tpDebugFlags::all(),
+        L2tpDebugFlags::Debug
+            | L2tpDebugFlags::Control
+            | L2tpDebugFlags::Seq
+            | L2tpDebugFlags::Data
+    );
     let flags = L2tpDebugFlags::Debug
         | L2tpDebugFlags::Seq
         | L2tpDebugFlags::from_bits_retain(1 << 31);

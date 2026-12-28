@@ -12,6 +12,8 @@
   `L2tpMessage`.
 - Mark `L2tpMessage` as non-exhaustive. Use `L2tpMessage::new()` and its
   public fields to construct it.
+- Limit `L2tpDebugFlags::all()` to flags defined by the kernel. Unknown
+  bits are still preserved when parsing and emitting.
 - Update `nl-l2tp` to construct the new attribute types before release.
 
 ## [0.4.0] - 2026-10-22
