@@ -93,7 +93,7 @@ kernel environments for capture coverage.
 - [x] Add captures for a managed tunnel using `L2TP_ATTR_FD` and an XFRM
   backed session using `L2TP_ATTR_USING_IPSEC`. Neither is exposed by
   current `iproute2`, so generating them requires raw netlink requests.
-- [ ] Run the portable test suite under QEMU on a big-endian target. The
+- [x] Run the portable test suite under QEMU on a big-endian target. The
   little-endian nlmon fixtures are gated, and native-endian payload
-  coverage cross-compiles for `s390x-unknown-linux-gnu`, but is not yet
-  executed there.
+  coverage cross-compiles for `s390x-unknown-linux-gnu` and passes under
+  QEMU s390x user-mode emulation.
